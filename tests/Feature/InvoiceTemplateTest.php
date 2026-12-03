@@ -431,6 +431,7 @@ class InvoiceTemplateTest extends TestCase
         Setting::set('qris_enabled', true, 'boolean', 'qris', true);
         Setting::set('qris_max_amount', 500_000, 'integer', 'qris', true);
         Setting::set('qris_image', 'settings/invoice-qris.png', 'string', 'qris', true);
+        $this->plantPublicMedia('settings/invoice-qris.png');
 
         $order = $this->makeOrder(['total' => 100_000]);
 
