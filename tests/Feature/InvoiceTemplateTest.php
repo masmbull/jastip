@@ -431,13 +431,13 @@ class InvoiceTemplateTest extends TestCase
         Setting::set('qris_enabled', true, 'boolean', 'qris', true);
         Setting::set('qris_max_amount', 500_000, 'integer', 'qris', true);
         Setting::set('qris_image', 'settings/invoice-qris.png', 'string', 'qris', true);
+        $this->plantPublicMedia('settings/invoice-qris.png');
 
         $order = $this->makeOrder(['total' => 100_000]);
 
         $res = $this->invoiceHtml($order)->assertOk();
-        // Dual mode (QRIS + rekening): clean QR from payload at 62mm.
-        $res->assertSee('width: 62mm');
-        $res->assertSee('background: #FFFFFF');
+        $res->assertSee('PEMBAYARAN QRIS', false);
+        $res->assertSee('qris-invoice-image', false);
         $res->assertSee('background: #FFFFFF');
     }
 

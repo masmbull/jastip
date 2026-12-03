@@ -402,6 +402,10 @@ class InvoiceController extends Controller
                 'wa' => phone_display($order->customer_whatsapp),
                 'address' => $order->customer_address,
             ],
+            'notes' => [
+                'customer' => $order->customer_notes ?: null,
+                'admin' => $order->admin_notes ?: null,
+            ],
             'shipping' => array_values(array_filter([
                 ['label' => 'Ekspedisi', 'value' => $order->shipping_method ?: '-'],
                 $order->resi ? ['label' => 'Resi', 'value' => $order->resi] : null,
