@@ -436,7 +436,8 @@ class InvoiceTemplateTest extends TestCase
         $order = $this->makeOrder(['total' => 100_000]);
 
         $res = $this->invoiceHtml($order)->assertOk();
-        $res->assertSee('max-width: 85mm');
+        $res->assertSee('PEMBAYARAN QRIS', false);
+        $res->assertSee('qris-invoice-image', false);
         $res->assertSee('background: #FFFFFF');
     }
 
