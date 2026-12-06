@@ -177,8 +177,11 @@ $statusKey = $doc['status'] ?? ($isPaid ? 'paid' : 'unpaid');
     }
 </style>
 
+{{-- position:relative supaya cap LUNAS bisa diabsen ke tengah dokumen.
+     Dokumen cetak/PDF dan gambar WhatsApp sama-sama memakai template ini,
+     jadi posisi tengahnya identik di keduanya. --}}
 <div class="invoice-doc" data-layout="{{ $isCompact ? 'compact' : 'normal' }}"
-     style="width: 100%; max-width: 100%; box-sizing: border-box; background: #FFFFFF; padding: 0;">
+     style="position: relative; width: 100%; max-width: 100%; box-sizing: border-box; background: #FFFFFF; padding: 0;">
 
 <div class="invoice-body">
 
@@ -506,5 +509,16 @@ $statusKey = $doc['status'] ?? ($isPaid ? 'paid' : 'unpaid');
         </div>
         <div style="height: 6px; background: #FFC800; border-radius: 6px 6px 0 0; margin-top: 4px;"></div>
     </div>
+
+    {{-- ═══ CAP LUNAS (di tengah dokumen) ═══
+         Muncul hanya kalau invoice sudah dibayar penuh. Posisinya absolute
+         ke tengah .invoice-doc, jadi sama persis di cetak/PDF, pratinjau,
+         dan gambar yang dikirim ke WhatsApp. Transparan supaya tabel dan
+         angka di belakangnya tetap terbaca. --}}
+    @if($isPaid)
+    <div data-lunas-stamp aria-hidden="true" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5; pointer-events: none;">
+        <span style="display: inline-block; transform: rotate(-12deg); border: 7px double #15803D; border-radius: 16px; padding: 10px 46px; color: #15803D; font-size: 76px; font-weight: 900; letter-spacing: 14px; line-height: 1.1; text-align: center; opacity: 0.42;">LUNAS</span>
+    </div>
+    @endif
 
 </div>

@@ -501,6 +501,12 @@ class InvoiceController extends Controller
                 ['label' => 'Ekspedisi', 'value' => 'JNE YES (Express)'],
                 ['label' => 'Jumlah item', 'value' => $qty.' pcs'],
             ],
+            // Catatan pelanggan ikut dicetak di dokumen: pratinjau harus
+            // memperlihatkan blok CATATAN yang sama seperti invoice asli.
+            'notes' => [
+                'customer' => 'Tolong dikirim pakai bubble wrap, ya. Foto barang sebelum dikirim.',
+                'admin' => null,
+            ],
             'items' => $rows,
             'totals' => [
                 ['label' => 'Subtotal', 'value' => format_price($subtotal)],

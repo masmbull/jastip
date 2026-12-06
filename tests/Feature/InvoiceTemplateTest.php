@@ -724,4 +724,70 @@ class InvoiceTemplateTest extends TestCase
         $res->assertSee('-Rp 75.000');
         $res->assertSee('Rp 225.000');
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 12. CATATAN PELANGGAN + CAP LUNAS
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public function test_customer_note_is_printed_on_invoice_document(): void
+    {
+        $order = $this->makeOrder(['customer_notes' => 'Tolong dikirim pakai bubble wrap, ya.']);
+
+        $this->invoiceHtml($order)
+            ->assertOk()
+            ->assertSee('CATATAN PELANGGAN')
+            ->assertSee('Tolong dikirim pakai bubble wrap, ya.');
+    }
+
+    public function test_note_block_is_hidden_when_invoice_has_no_note(): void
+    {
+        $this->invoiceHtml($this->makeOrder())
+            ->assertOk()
+            ->assertDontSee('CATATAN PELANGGAN');
+    }
+
+    public function test_customer_note_renders_on_the_shared_whatsapp_image_source(): void
+    {
+        // /i/{token}/gambar adalah sumber gambar yang dikirim ke WhatsApp.
+        $order = $this->makeOrder(['customer_notes' => 'Kirim setelah jam 5 sore.']);
+
+        $this->get(route('invoice.html', $order->public_token))
+            ->assertOk()
+            ->assertSee('CATATAN PELANGGAN')
+            ->assertSee('Kirim setelah jam 5 sore.');
+    }
+
+    public function test_note_stays_prefilled_when_editing_the_invoice(): void
+    {
+        // Halaman edit memakai old() di mana-mana, jadi catatan harus
+        // di-flash dulu supaya tidak hilang saat admin membuka form.
+        $order = $this->makeOrder(['customer_notes' => 'Titip 2 ya, jangan lupa foto.']);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.orders.edit', $order))
+            ->assertOk()
+            ->assertSee('Titip 2 ya, jangan lupa foto.');
+    }
+
+    public function test_lunas_stamp_is_rendered_in_the_middle_only_when_paid(): void
+    {
+        $paid = $this->makeOrder(['paid_at' => now(), 'status' => Order::STATUS_CONFIRMED]);
+        $this->invoiceHtml($paid)
+            ->assertOk()
+            ->assertSee('data-lunas-stamp', false);
+
+        $unpaid = $this->makeOrder(['paid_at' => null]);
+        $this->invoiceHtml($unpaid)
+            ->assertOk()
+            ->assertDontSee('data-lunas-stamp', false);
+    }
+
+    public function test_lunas_stamp_is_also_rendered_on_the_whatsapp_image_source(): void
+    {
+        $paid = $this->makeOrder(['paid_at' => now(), 'status' => Order::STATUS_CONFIRMED]);
+
+        $this->get(route('invoice.html', $paid->public_token))
+            ->assertOk()
+            ->assertSee('data-lunas-stamp', false);
+    }
 }
