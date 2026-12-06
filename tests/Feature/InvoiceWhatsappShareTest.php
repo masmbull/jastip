@@ -81,12 +81,12 @@ class InvoiceWhatsappShareTest extends TestCase
             ->assertSee('Sudah dibayar: ', false)
             ->assertSee('Sisa: ', false);
 
-        // Lunas: baris Sisa diganti Status: LUNAS.
+        // Lunas: baris Sisa diganti Status: LUNAS (bold di caption WhatsApp).
         $this->order->update(['down_payment' => 215000, 'paid_at' => now(), 'status' => Order::STATUS_CONFIRMED]);
         $this->actingAs($this->admin)
             ->get(route('admin.invoices.index'))
             ->assertOk()
-            ->assertSee('Status: LUNAS', false)
+            ->assertSee('Status: *LUNAS*', false)
             ->assertDontSee('Sisa: ', false);
     }
 

@@ -133,9 +133,10 @@
                             // (ada setoran, belum lunas). Untuk pembayaran
                             // penuh (belum ada setoran), Sisa = Total dan
                             // tidak perlu ditulis ulang; untuk Lunas, ganti
-                            // dengan Status: LUNAS.
+                            // dengan Status: LUNAS (bold: bintang adalah
+                            // format tebal bawaan caption WhatsApp).
                             if ($left <= 0) {
-                                $captionLines[] = 'Status: LUNAS';
+                                $captionLines[] = 'Status: *LUNAS*';
                             } elseif ($paid > 0) {
                                 $captionLines[] = 'Sisa: '.format_price($left);
                             }

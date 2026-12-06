@@ -402,6 +402,10 @@ class InvoiceController extends Controller
                 'wa' => phone_display($order->customer_whatsapp),
                 'address' => $order->customer_address,
             ],
+            'notes' => [
+                'customer' => $order->customer_notes ?: null,
+                'admin' => $order->admin_notes ?: null,
+            ],
             'shipping' => array_values(array_filter([
                 ['label' => 'Ekspedisi', 'value' => $order->shipping_method ?: '-'],
                 $order->resi ? ['label' => 'Resi', 'value' => $order->resi] : null,
@@ -496,6 +500,12 @@ class InvoiceController extends Controller
             'shipping' => [
                 ['label' => 'Ekspedisi', 'value' => 'JNE YES (Express)'],
                 ['label' => 'Jumlah item', 'value' => $qty.' pcs'],
+            ],
+            // Catatan pelanggan ikut dicetak di dokumen: pratinjau harus
+            // memperlihatkan blok CATATAN yang sama seperti invoice asli.
+            'notes' => [
+                'customer' => 'Tolong dikirim pakai bubble wrap, ya. Foto barang sebelum dikirim.',
+                'admin' => null,
             ],
             'items' => $rows,
             'totals' => [

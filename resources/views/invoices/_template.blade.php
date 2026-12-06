@@ -79,6 +79,7 @@ $icons = [
     'pin'      => '<path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     'card'     => '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+    'note'     => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
     'qr'       => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v3M14 21h3M19 19v2h2"/>',
     'bank'     => '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
     'alert'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16v.01"/>',
@@ -176,8 +177,11 @@ $statusKey = $doc['status'] ?? ($isPaid ? 'paid' : 'unpaid');
     }
 </style>
 
+{{-- position:relative supaya cap LUNAS bisa diabsen ke tengah dokumen.
+     Dokumen cetak/PDF dan gambar WhatsApp sama-sama memakai template ini,
+     jadi posisi tengahnya identik di keduanya. --}}
 <div class="invoice-doc" data-layout="{{ $isCompact ? 'compact' : 'normal' }}"
-     style="width: 100%; max-width: 100%; box-sizing: border-box; background: #FFFFFF; padding: 0;">
+     style="position: relative; width: 100%; max-width: 100%; box-sizing: border-box; background: #FFFFFF; padding: 0;">
 
 <div class="invoice-body">
 
@@ -329,7 +333,30 @@ $statusKey = $doc['status'] ?? ($isPaid ? 'paid' : 'unpaid');
     </div>
 
 
-    {{-- ═══ 5. CARA PEMBAYARAN ═══ --}}
+    {{-- ═══ 5. CATATAN ═══ --}}
+    @if(!empty($doc['notes']['customer']) || !empty($doc['notes']['admin']))
+    <div style="border-top: 1.5px solid #FFE08A; margin-bottom: 10px;"></div>
+    <div class="section-header" style="font-size: 14px; font-weight: 900; color: #141414; letter-spacing: 0.3px; margin-bottom: 8px; display: flex; align-items: center; gap: 9px; line-height: 1.3;">
+        {!! $icon('note', 20) !!}<span>CATATAN</span>
+    </div>
+    <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
+        @if(!empty($doc['notes']['customer']))
+        <div style="margin-bottom: 8px;">
+            <div style="font-size: 10px; font-weight: 700; color: #92400E; letter-spacing: 0.5px; margin-bottom: 4px;">CATATAN PELANGGAN</div>
+            <div style="font-size: 13px; color: #78350F; line-height: 1.5;">{{ $doc['notes']['customer'] }}</div>
+        </div>
+        @endif
+        @if(!empty($doc['notes']['admin']))
+        <div>
+            <div style="font-size: 10px; font-weight: 700; color: #1E40AF; letter-spacing: 0.5px; margin-bottom: 4px;">CATATAN ADMIN</div>
+            <div style="font-size: 13px; color: #1E3A8A; line-height: 1.5;">{{ $doc['notes']['admin'] }}</div>
+        </div>
+        @endif
+    </div>
+    @endif
+
+
+    {{-- ═══ 6. CARA PEMBAYARAN ═══ --}}
     <div style="border-top: 1.5px solid #FFE08A; margin-bottom: 10px;"></div>
     <div class="section-header" style="font-size: 14px; font-weight: 900; color: #141414; letter-spacing: 0.3px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; line-height: 1.3;">
         <span style="display: flex; align-items: center; gap: 9px; white-space: nowrap;">{!! $icon('card', 20) !!}<span>CARA PEMBAYARAN</span></span>
@@ -482,5 +509,16 @@ $statusKey = $doc['status'] ?? ($isPaid ? 'paid' : 'unpaid');
         </div>
         <div style="height: 6px; background: #FFC800; border-radius: 6px 6px 0 0; margin-top: 4px;"></div>
     </div>
+
+    {{-- ═══ CAP LUNAS (di tengah dokumen) ═══
+         Muncul hanya kalau invoice sudah dibayar penuh. Posisinya absolute
+         ke tengah .invoice-doc, jadi sama persis di cetak/PDF, pratinjau,
+         dan gambar yang dikirim ke WhatsApp. Transparan supaya tabel dan
+         angka di belakangnya tetap terbaca. --}}
+    @if($isPaid)
+    <div data-lunas-stamp aria-hidden="true" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5; pointer-events: none;">
+        <span style="display: inline-block; transform: rotate(-12deg); border: 7px double #15803D; border-radius: 16px; padding: 10px 46px; color: #15803D; font-size: 76px; font-weight: 900; letter-spacing: 14px; line-height: 1.1; text-align: center; opacity: 0.42;">LUNAS</span>
+    </div>
+    @endif
 
 </div>

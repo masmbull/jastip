@@ -10,11 +10,13 @@
         <x-btn as="a" :href="route('admin.orders.index')" variant="ghost" icon="bag">Lihat Pesanan</x-btn>
     </x-page-header>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger nb-rainbow">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 stagger nb-rainbow">
         <x-stat-card label="Total Produk" :value="$stats['products_count'] ?? 0" icon="cube" :href="route('admin.products.index')" />
         <x-stat-card label="Total Kategori" :value="$stats['categories_count'] ?? 0" icon="tag" :href="route('admin.categories.index')" />
         <x-stat-card label="Total Pesanan" :value="$stats['orders_count'] ?? 0" icon="bag" :href="route('admin.orders.index')" />
         <x-stat-card label="Menunggu Konfirmasi" :value="$stats['orders_pending'] ?? 0" icon="clock" :href="route('admin.orders.index', ['status' => 'pending'])" />
+        <x-stat-card label="Total Fee Jastip" :value="format_price($stats['fee_total'] ?? 0)" icon="banknotes" :href="route('admin.recaps.index', ['periode' => 'bulan'])" />
+        <x-stat-card label="Fee dari Invoice Lunas" :value="format_price($stats['fee_paid'] ?? 0)" icon="wallet" :href="route('admin.recaps.index', ['periode' => 'bulan'])" />
     </div>
 
     <div class="nb-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-[#FFC800]!">
