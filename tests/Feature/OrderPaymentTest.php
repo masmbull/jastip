@@ -78,7 +78,8 @@ class OrderPaymentTest extends TestCase
         $order->refresh();
         $this->assertSame(0, $order->remaining);
         $this->assertTrue($order->is_paid);
-        $this->assertSame(Order::STATUS_CONFIRMED, $order->status);
+        // Lunas -> otomatis masuk tahap Packing.
+        $this->assertSame(Order::STATUS_PACKING, $order->status);
         $this->assertSame('lunas', $order->payment_status);
     }
 

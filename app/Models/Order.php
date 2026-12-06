@@ -39,6 +39,7 @@ class Order extends Model
         'admin_notes',
         'wa_invoice_sent_at',
         'wa_invoice_error',
+        'packing_sent_at',
     ];
 
     protected function casts(): array
@@ -55,6 +56,7 @@ class Order extends Model
             'paid_at' => 'datetime',
             'shipped_at' => 'datetime',
             'wa_invoice_sent_at' => 'datetime',
+            'packing_sent_at' => 'datetime',
         ];
     }
 
@@ -63,6 +65,10 @@ class Order extends Model
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_CONFIRMED = 'confirmed';
+
+    // Tahap kerja setelah LUNAS: barang sedang dikemas, foto packing-nya
+    // diunggah lewat menu Packing lalu dikirim ke WhatsApp pelanggan.
+    public const STATUS_PACKING = 'packing';
 
     public const STATUS_PROCESSING = 'processing';
 
@@ -80,6 +86,7 @@ class Order extends Model
             self::STATUS_AWAITING_PAYMENT => 'Menunggu Pembayaran',
             self::STATUS_PENDING => 'Pending',
             self::STATUS_CONFIRMED => 'Dikonfirmasi',
+            self::STATUS_PACKING => 'Packing',
             self::STATUS_PROCESSING => 'Diproses',
             self::STATUS_READY => 'Siap Ambil',
             self::STATUS_SHIPPED => 'Dikirim',
@@ -101,6 +108,11 @@ class Order extends Model
     public function paymentProof()
     {
         return $this->hasOne(PaymentProof::class);
+    }
+
+    public function packingPhotos(): HasMany
+    {
+        return $this->hasMany(PackingPhoto::class)->orderByDesc('id');
     }
 
     public function coupon()
@@ -127,6 +139,25 @@ class Order extends Model
         static::creating(function (self $order) {
             if (empty($order->public_token)) {
                 $order->public_token = self::newPublicToken();
+            }
+        });
+
+        // Begitu pesanan LUNAS (paid_at terisi pertama kali), bawa ke tahap
+        // Packing otomatis. Pesanan yang sudah dikirim, selesai, atau dibatalkan
+        // tidak ikut — pelunasan terlambat tidak boleh menarik statusnya mundur.
+        static::saving(function (self $order) {
+            if ($order->getOriginal('paid_at') !== null || ! $order->paid_at) {
+                return;
+            }
+
+            if (in_array($order->status, [
+                self::STATUS_AWAITING_PAYMENT,
+                self::STATUS_PENDING,
+                self::STATUS_CONFIRMED,
+                self::STATUS_PROCESSING,
+                self::STATUS_READY,
+            ], true)) {
+                $order->status = self::STATUS_PACKING;
             }
         });
     }
@@ -177,6 +208,7 @@ class Order extends Model
             self::STATUS_AWAITING_PAYMENT => 'bg-amber-50 text-amber-700',
             self::STATUS_PENDING => 'bg-amber-100 text-amber-800',
             self::STATUS_CONFIRMED => 'bg-blue-100 text-blue-800',
+            self::STATUS_PACKING => 'bg-orange-100 text-orange-800',
             self::STATUS_PROCESSING => 'bg-purple-100 text-purple-800',
             self::STATUS_READY => 'bg-slate-100 text-slate-600',
             self::STATUS_SHIPPED => 'bg-sky-100 text-sky-800',

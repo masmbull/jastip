@@ -78,7 +78,8 @@ class PaymentProofLunasTest extends TestCase
         $this->assertNotNull($order->paid_at);
         $this->assertSame(0, $order->remaining);
         $this->assertSame(215000, (int) $order->payments()->sum('amount'));
-        $this->assertSame(Order::STATUS_CONFIRMED, $order->status);
+        // Lunas -> otomatis masuk tahap Packing.
+        $this->assertSame(Order::STATUS_PACKING, $order->status);
         $this->assertSame('lunas', $order->payment_status);
         $this->assertSame('verified', $proof->fresh()->status);
     }
@@ -128,7 +129,8 @@ class PaymentProofLunasTest extends TestCase
         $this->assertTrue($order->is_paid);
         $this->assertSame('lunas', $order->payment_status);
         $this->assertSame(215000, (int) $order->payments()->sum('amount'));
-        $this->assertSame(Order::STATUS_CONFIRMED, $order->status);
+        // Lunas -> otomatis masuk tahap Packing.
+        $this->assertSame(Order::STATUS_PACKING, $order->status);
 
         $proof = $order->paymentProof;
         $this->assertNotNull($proof);

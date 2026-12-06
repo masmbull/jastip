@@ -1,6 +1,6 @@
 {
   "node_modules/html2canvas/dist/html2canvas.js": {
-    "file": "assets/html2canvas-C-eepAVL.js",
+    "file": "assets/html2canvas-u2AvCK32.js",
     "name": "html2canvas",
     "src": "node_modules/html2canvas/dist/html2canvas.js",
     "isDynamicEntry": true,
@@ -9,7 +9,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CSuUmpyn.css",
+    "file": "assets/app-C7ixgghQ.css",
     "name": "app",
     "names": [
       "app.css"
@@ -18,7 +18,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-D0Al-_OJ.js",
+    "file": "assets/app-Bdy0lVrE.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

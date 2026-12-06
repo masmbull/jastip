@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\OrderPaymentController;
+use App\Http\Controllers\Admin\PackingController;
 use App\Http\Controllers\Admin\PaymentProofController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\RecapController;
@@ -268,6 +269,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/bukti-pembayaran/{paymentProof}/verify', [PaymentProofController::class, 'verify'])->name('payment-proofs.verify');
         Route::post('/bukti-pembayaran/{paymentProof}/reject', [PaymentProofController::class, 'reject'])->name('payment-proofs.reject');
         Route::get('/bukti-pembayaran/{paymentProof}/download', [PaymentProofController::class, 'download'])->name('payment-proofs.download');
+
+        // Packing (pesanan LUNAS -> foto packing -> kirim ke WhatsApp)
+        Route::get('/packing', [PackingController::class, 'index'])->name('packing.index');
+        Route::delete('/packing/foto/{packingPhoto}', [PackingController::class, 'destroyPhoto'])->name('packing.photos.destroy');
+        Route::post('/packing/{order}/foto', [PackingController::class, 'storePhotos'])->name('packing.photos.store');
+        Route::post('/packing/{order}/terkirim', [PackingController::class, 'markSent'])->name('packing.mark-sent');
+        Route::get('/packing/{order}', [PackingController::class, 'show'])->name('packing.show');
 
         // Reviews Moderation
         Route::get('/ulasan', [ReviewController::class, 'index'])->name('reviews.index');

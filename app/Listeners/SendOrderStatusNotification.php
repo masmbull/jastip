@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\OrderStatusChanged;
 use App\Models\Notification;
+use App\Models\Order;
 use App\Services\WhatsappService;
 use Illuminate\Support\Facades\Log;
 
@@ -18,11 +19,11 @@ class SendOrderStatusNotification
         $newStatus = $event->newStatus;
 
         // In-app notification for logged-in customers (independent of WhatsApp).
-        if ($order->user_id && in_array($newStatus, ['confirmed', 'verified', 'shipped'], true)) {
+        if ($order->user_id && in_array($newStatus, ['confirmed', 'verified', 'packing', 'shipped'], true)) {
             Notification::create([
                 'user_id' => $order->user_id,
                 'title' => 'Status pesanan diperbarui',
-                'message' => "Pesanan {$order->order_number} kini berstatus: {$newStatus}.",
+                'message' => "Pesanan {$order->order_number} kini berstatus: ".(Order::statuses()[$newStatus] ?? $newStatus).'.',
                 'type' => $newStatus,
                 'data' => ['order_number' => $order->order_number, 'status' => $newStatus],
             ]);
@@ -39,7 +40,9 @@ class SendOrderStatusNotification
 
         try {
             $whatsappUrl = match ($newStatus) {
-                'confirmed', 'verified' => WhatsappService::sendPaymentNotification(
+                // 'packing' = pembayaran barusan terverifikasi (status berubah
+                // ke tahap packing), jadi pesan pelunasannya tetap terkirim.
+                'confirmed', 'verified', 'packing' => WhatsappService::sendPaymentNotification(
                     $order->customer_whatsapp,
                     $order->order_number,
                     'verified'

@@ -62,7 +62,7 @@
                                 <td class="px-3 py-2 text-[#64748B] dark:text-[#cbd5e1]">{{ $order->created_at->format('d M Y') }}</td>
                                 <td class="px-3 py-2 text-right text-[#1E293B] dark:text-[#f1f5f9] num">{{ $order->formatted_total }}</td>
                                 <td class="px-3 py-2">
-                                    @php($tones = ['awaiting_payment' => 'warning', 'pending' => 'warning', 'confirmed' => 'info', 'processing' => 'info', 'ready' => 'neutral', 'shipped' => 'info', 'completed' => 'success', 'cancelled' => 'danger'])
+                                    @php($tones = ['awaiting_payment' => 'warning', 'pending' => 'warning', 'confirmed' => 'info', 'packing' => 'brand', 'processing' => 'info', 'ready' => 'neutral', 'shipped' => 'info', 'completed' => 'success', 'cancelled' => 'danger'])
                                     <x-badge :tone="$tones[$order->status] ?? 'neutral'">{{ $order->status_label }}</x-badge>
                                 </td>
                             </tr>

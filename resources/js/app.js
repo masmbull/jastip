@@ -338,6 +338,106 @@ window.Alpine = Alpine;
         }
     };
 
+    /* ---- Kirim foto packing + caption ke WhatsApp (Web Share) ----
+       Semua foto pesanan diambil ulang dari server sebagai File, lalu dikirim
+       sekaligus lewat Share Sheet Android: pelanggan menerima foto + caption
+       dalam satu langkah. Setelah share sukses, server dicatat waktu kirimnya
+       supaya pesanan keluar dari daftar "Belum dikirim" (bila di-cancel user,
+       status tidak diubah — memang belum terkirim). */
+    window.jdSharePacking = async function (btn, opts) {
+        const { photos, waBase, captionField, markSentUrl } = opts;
+        if (btn && btn.dataset.busy === '1') return;
+
+        if (!photos || !photos.length) {
+            if (typeof window.toast === 'function') window.toast('Unggah foto packing dulu ya.', 'info');
+            return;
+        }
+
+        const captionEl = captionField ? document.getElementById(captionField) : null;
+        const text = (captionEl ? captionEl.value : (opts.text || '')).trim();
+        const waUrl = waBase
+            ? waBase + (waBase.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text)
+            : '';
+
+        const setBusy = (on) => {
+            if (!btn) return;
+            btn.dataset.busy = on ? '1' : '';
+            btn.disabled = !!on;
+            if (on) btn.setAttribute('aria-busy', 'true');
+            else btn.removeAttribute('aria-busy');
+        };
+
+        setBusy(true);
+        try {
+            const files = [];
+            for (const p of photos) {
+                const res = await fetch(p.url, { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const blob = await res.blob();
+                if (!blob.size) throw new Error('kosong');
+                files.push(new File([blob], p.name || 'foto-packing.jpg', { type: blob.type || 'image/jpeg' }));
+            }
+
+            if (navigator.canShare && navigator.canShare({ files })) {
+                try {
+                    await navigator.share({ files, text });
+                    await jdMarkPackingSent(markSentUrl);
+                } catch (err) {
+                    // Batal share = bukan kegagalan.
+                    if (err && err.name !== 'AbortError' && typeof window.toast === 'function') {
+                        window.toast('Gagal membagikan foto packing. Coba lagi.', 'error');
+                    }
+                }
+            } else {
+                // Fallback: unduh foto satu per satu, lalu buka chat WhatsApp
+                // dengan caption siap kirim (lampiran dilakukan manual).
+                for (let i = 0; i < files.length; i++) {
+                    const objectUrl = URL.createObjectURL(files[i]);
+                    const a = document.createElement('a');
+                    a.href = objectUrl;
+                    a.download = files[i].name;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+                    if (i < files.length - 1) await new Promise((r) => setTimeout(r, 600));
+                }
+                if (waUrl) window.open(waUrl, '_blank', 'noopener');
+                if (typeof window.toast === 'function') {
+                    window.toast('Browser ini belum bisa lampirkan file. Foto diunduh dan chat WhatsApp dibuka: lampirkan fotonya manual ya.', 'info');
+                }
+            }
+        } catch (e) {
+            console.error('[jdSharePacking]', e);
+            if (typeof window.toast === 'function') window.toast('Gagal menyiapkan foto packing. Coba lagi.', 'error');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    async function jdMarkPackingSent(url) {
+        if (!url) return;
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                keepalive: true,
+                credentials: 'same-origin',
+                headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+
+            const note = document.getElementById('packing-sent-note');
+            if (note) {
+                note.innerHTML = '<span class="nb-badge bg-[#DCFCE7] text-[#166534]">Dikirim ' + new Date().toLocaleString('id-ID') + '</span>';
+            }
+            if (typeof window.toast === 'function') window.toast('Foto packing ditandai sudah dikirim.', 'success');
+        } catch (e) {
+            // Share sudah terkirim; kegagalan pencatatan tidak perlu mengganggu.
+            console.error('[jdMarkPackingSent]', e);
+        }
+    }
+
     /* ---- Bagikan gambar invoice ke WhatsApp ----
        Gambar dibuat di SERVER dengan Chrome headless, bukan di browser
        admin via html2canvas. Kenapa: hasil server-side identik dengan

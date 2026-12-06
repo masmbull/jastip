@@ -51,14 +51,14 @@ class PaymentProof extends Model
         $this->admin_notes = $notes;
         $this->save();
 
-        // Update order status to confirmed
-        $this->order->update(['status' => Order::STATUS_CONFIRMED]);
+        // Lunas -> masuk tahap Packing (lihat hook di model Order).
+        $this->order->update(['status' => Order::STATUS_PACKING]);
 
         // Dispatch event for notifications
         OrderStatusChanged::dispatch(
             $this->order->fresh(),
             $previousStatus,
-            Order::STATUS_CONFIRMED
+            Order::STATUS_PACKING
         );
     }
 
