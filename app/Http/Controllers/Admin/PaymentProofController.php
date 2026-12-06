@@ -170,7 +170,7 @@ class PaymentProofController extends Controller
                 OrderStatusChanged::dispatch(
                     $order->fresh(),
                     $previousStatus,
-                    Order::STATUS_CONFIRMED
+                    Order::STATUS_PACKING
                 );
             });
 
@@ -213,7 +213,7 @@ class PaymentProofController extends Controller
 
         $update = ['paid_at' => now()];
         if (in_array($order->status, [Order::STATUS_AWAITING_PAYMENT, Order::STATUS_PENDING], true)) {
-            $update['status'] = Order::STATUS_CONFIRMED;
+            $update['status'] = Order::STATUS_PACKING;
         }
 
         $order->update($update);

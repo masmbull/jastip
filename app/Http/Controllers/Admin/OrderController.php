@@ -96,7 +96,7 @@ class OrderController extends Controller
         $downPayment = ($paid || $request->input('mode') === 'lunas')
             ? 0
             : ($itemDeposit > 0 ? $itemDeposit : (int) $request->input('down_payment', 0));
-        $status = $request->input('status') ?: ($paid ? Order::STATUS_CONFIRMED : Order::STATUS_AWAITING_PAYMENT);
+        $status = $request->input('status') ?: ($paid ? Order::STATUS_PACKING : Order::STATUS_AWAITING_PAYMENT);
 
         $order = DB::transaction(function () use ($request, $customer, $items, $subtotal, $shippingCost, $fee, $showFee, $downPayment, $status, $paid) {
             $attributes = [

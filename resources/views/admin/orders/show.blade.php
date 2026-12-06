@@ -7,6 +7,7 @@
         'awaiting_payment' => 'warning',
         'pending' => 'warning',
         'confirmed' => 'info',
+        'packing' => 'brand',
         'processing' => 'brand',
         'ready' => 'neutral',
         'shipped' => 'info',
@@ -240,16 +241,16 @@
                 </button>
             </form>
         @endif
-        @if(in_array($order->status, ['processing', 'ready']))
+        @if(in_array($order->status, ['packing', 'processing', 'ready']))
             <form method="POST" action="{{ route('admin.orders.status', $order->id) }}">
                 @csrf @method('PUT')
-                <input type="hidden" name="status" value="{{ $order->status === 'processing' ? 'ready' : 'completed' }}">
-                <button type="submit" class="nb-btn px-4 py-2 text-sm {{ $order->status === 'processing' ? 'bg-[#15803D]' : 'bg-[#FFC800]' }} text-[#141414]">
-                    @if($order->status === 'processing') Tandai Siap Kirim @else Selesaikan Pesanan @endif
+                <input type="hidden" name="status" value="{{ in_array($order->status, ['packing', 'processing'], true) ? 'ready' : 'completed' }}">
+                <button type="submit" class="nb-btn px-4 py-2 text-sm {{ in_array($order->status, ['packing', 'processing'], true) ? 'bg-[#15803D]' : 'bg-[#FFC800]' }} text-[#141414]">
+                    @if(in_array($order->status, ['packing', 'processing'], true)) Tandai Siap Kirim @else Selesaikan Pesanan @endif
                 </button>
             </form>
         @endif
-        @if(in_array($order->status, ['pending', 'confirmed', 'processing', 'ready']))
+        @if(in_array($order->status, ['pending', 'confirmed', 'packing', 'processing', 'ready']))
             <form method="POST" action="{{ route('admin.orders.status', $order->id) }}"
                   class="flex flex-wrap items-center gap-2 bg-white dark:bg-[#1E1E1E] px-3 py-2 rounded-[10px] border-2 border-[#141414] dark:border-[#FAF6EF]">
                 @csrf @method('PUT')

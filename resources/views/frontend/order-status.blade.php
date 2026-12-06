@@ -54,8 +54,8 @@
                     <!-- Confirmed -->
                     <div class="flex gap-4">
                         <div class="flex flex-col items-center">
-                            <div class="w-10 h-10 rounded-full {{ in_array($order->status, ['confirmed', 'processing', 'ready', 'shipped', 'completed']) ? 'bg-emerald-500' : 'bg-[#E2E8F0] dark:bg-[#404854]' }} flex items-center justify-center {{ in_array($order->status, ['confirmed', 'processing', 'ready', 'shipped', 'completed']) ? 'text-white' : 'text-[#64748B] dark:text-[#cbd5e1]' }} font-bold">
-                                @if(in_array($order->status, ['confirmed', 'processing', 'ready', 'shipped', 'completed']))
+                            <div class="w-10 h-10 rounded-full {{ in_array($order->status, ['confirmed', 'packing', 'processing', 'ready', 'shipped', 'completed']) ? 'bg-emerald-500' : 'bg-[#E2E8F0] dark:bg-[#404854]' }} flex items-center justify-center {{ in_array($order->status, ['confirmed', 'packing', 'processing', 'ready', 'shipped', 'completed']) ? 'text-white' : 'text-[#64748B] dark:text-[#cbd5e1]' }} font-bold">
+                                @if(in_array($order->status, ['confirmed', 'packing', 'processing', 'ready', 'shipped', 'completed']))
                                     <x-icon name="check" class="w-5 h-5" />
                                 @else
                                     2
@@ -78,8 +78,8 @@
                     <!-- Processing -->
                     <div class="flex gap-4">
                         <div class="flex flex-col items-center">
-                            <div class="w-10 h-10 rounded-full {{ in_array($order->status, ['processing', 'ready', 'shipped', 'completed']) ? 'bg-emerald-500' : 'bg-[#E2E8F0] dark:bg-[#404854]' }} flex items-center justify-center {{ in_array($order->status, ['processing', 'ready', 'shipped', 'completed']) ? 'text-white' : 'text-[#64748B] dark:text-[#cbd5e1]' }} font-bold">
-                                @if(in_array($order->status, ['processing', 'ready', 'shipped', 'completed']))
+                            <div class="w-10 h-10 rounded-full {{ in_array($order->status, ['packing', 'processing', 'ready', 'shipped', 'completed']) ? 'bg-emerald-500' : 'bg-[#E2E8F0] dark:bg-[#404854]' }} flex items-center justify-center {{ in_array($order->status, ['packing', 'processing', 'ready', 'shipped', 'completed']) ? 'text-white' : 'text-[#64748B] dark:text-[#cbd5e1]' }} font-bold">
+                                @if(in_array($order->status, ['packing', 'processing', 'ready', 'shipped', 'completed']))
                                     <x-icon name="check" class="w-5 h-5" />
                                 @else
                                     3

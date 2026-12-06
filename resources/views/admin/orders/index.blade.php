@@ -7,6 +7,7 @@
         'awaiting_payment' => 'warning',
         'pending' => 'warning',
         'confirmed' => 'info',
+        'packing' => 'brand',
         'processing' => 'brand',
         'ready' => 'neutral',
         'shipped' => 'info',

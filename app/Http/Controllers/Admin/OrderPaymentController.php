@@ -37,7 +37,7 @@ class OrderPaymentController extends Controller
         $order->refresh();
 
         if (! $order->is_paid && $order->remaining === 0 && in_array($order->status, [Order::STATUS_AWAITING_PAYMENT, Order::STATUS_PENDING], true)) {
-            $order->update(['paid_at' => now(), 'status' => Order::STATUS_CONFIRMED]);
+            $order->update(['paid_at' => now(), 'status' => Order::STATUS_PACKING]);
         }
 
         return back()->with('success', 'Pelunasan '.format_price($data['amount']).' tercatat. Sisa: '.format_price($order->fresh()->remaining).'.');

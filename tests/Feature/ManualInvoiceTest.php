@@ -116,7 +116,7 @@ class ManualInvoiceTest extends TestCase
             ->assertSee('Fee Jastip');
     }
 
-    public function test_mark_paid_sets_paid_and_confirmed_status(): void
+    public function test_mark_paid_sets_paid_and_packing_status(): void
     {
         $admin = User::where('role', 'admin')->firstOrFail();
 
@@ -132,7 +132,8 @@ class ManualInvoiceTest extends TestCase
 
         $order = Order::where('customer_whatsapp', '081200008888')->firstOrFail();
         $this->assertTrue($order->is_paid);
-        $this->assertSame(Order::STATUS_CONFIRMED, $order->status);
+        // Lunas -> otomatis masuk tahap Packing.
+        $this->assertSame(Order::STATUS_PACKING, $order->status);
     }
 
     public function test_store_requires_at_least_one_item(): void
@@ -515,7 +516,7 @@ class ManualInvoiceTest extends TestCase
             ->assertDontSee('NDTEST-MANUAL-LUNAS');
 
         $this->actingAs($admin)
-            ->get(route('admin.invoices.index', ['status' => Order::STATUS_CONFIRMED]))
+            ->get(route('admin.invoices.index', ['status' => Order::STATUS_PACKING]))
             ->assertOk()
             ->assertSee('NDTEST-MANUAL-LUNAS')
             ->assertDontSee('NDTEST-MANUAL-OK');
