@@ -123,5 +123,7 @@
             </table>
         </div>
     </div>
+
+    <div>{{ $orders->links() }}</div>
 </div>
 @endsection
