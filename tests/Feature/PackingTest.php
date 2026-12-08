@@ -140,6 +140,26 @@ class PackingTest extends TestCase
         $this->get(route('admin.packing.show', $order))->assertRedirect();
     }
 
+    public function test_upload_form_offers_camera_capture_and_gallery(): void
+    {
+        $order = $this->makeOrder();
+
+        $html = $this->actingAs($this->admin)
+            ->get(route('admin.packing.show', $order))
+            ->assertOk()
+            ->getContent();
+
+        // Tombol ambil foto: input capture langsung membuka kamera belakang
+        // di iPhone (Safari) & Android (Chrome).
+        $this->assertStringContainsString('capture="environment"', $html);
+        $this->assertStringContainsString('Ambil Foto', $html);
+
+        // Opsi galeri tetap ada dan multi-pilih.
+        $this->assertStringContainsString('Pilih dari Galeri', $html);
+        $this->assertSame(2, substr_count($html, 'name="photos[]"'));
+        $this->assertStringContainsString('multiple', $html);
+    }
+
     public function test_sidebar_has_packing_entry(): void
     {
         $this->actingAs($this->admin)
