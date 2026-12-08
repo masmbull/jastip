@@ -71,18 +71,109 @@
             @endif
 
             <form method="POST" action="{{ route('admin.packing.photos.store', $order) }}" enctype="multipart/form-data"
-                  class="mt-5 border-t border-[#E2E8F0] dark:border-[#404854] pt-4">
+                  class="mt-5 border-t border-[#E2E8F0] dark:border-[#404854] pt-4"
+                  onsubmit="return jdPackingCheck(event)">
                 @csrf
-                <label for="packing-photos" class="sr-only">Foto hasil packing</label>
-                <input id="packing-photos" type="file" name="photos[]" multiple required
-                       accept="image/jpeg,image/jpg,image/png,image/webp"
-                       class="block w-full text-xs text-[#64748B] dark:text-[#cbd5e1] file:mr-3 file:px-4 file:py-2.5 file:rounded-[8px] file:border-0 file:bg-[#F1F5F9] dark:file:bg-[#2e323b] file:text-[#1E293B] dark:file:text-[#f1f5f9] file:font-bold file:cursor-pointer hover:file:bg-[#E2E8F0] dark:hover:file:bg-[#404854]">
+
+                <div class="grid grid-cols-2 gap-2">
+                    {{-- Langsung buka kamera belakang (iPhone & Android) --}}
+                    <label class="nb-btn relative overflow-hidden px-3 py-3 text-sm bg-[#FFC800] text-[#141414] cursor-pointer">
+                        <x-icon name="camera" class="w-4 h-4" /> Ambil Foto
+                        <input id="packing-cam" type="file" name="photos[]" capture="environment"
+                               accept="image/jpeg,image/jpg,image/png,image/webp"
+                               aria-label="Ambil foto dengan kamera"
+                               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                               onchange="jdPackingAbsorb()">
+                    </label>
+
+                    {{-- Pilih dari galeri / file --}}
+                    <label class="nb-btn relative overflow-hidden px-3 py-3 text-sm bg-white dark:bg-[#1E1E1E] text-[#141414] dark:text-[#FAF6EF] cursor-pointer">
+                        <x-icon name="photo" class="w-4 h-4" /> Pilih dari Galeri
+                        <input id="packing-gal" type="file" name="photos[]" multiple
+                               accept="image/jpeg,image/jpg,image/png,image/webp"
+                               aria-label="Pilih foto dari galeri"
+                               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                               onchange="jdPackingCount()">
+                    </label>
+                </div>
+
+                <p id="packing-picked" class="mt-3 text-xs font-bold text-[#1E293B] dark:text-[#f1f5f9]" hidden>
+                    <span id="packing-picked-text"></span>
+                    <button type="button" onclick="jdPackingClear()" class="ml-1.5 underline underline-offset-2 text-[#991B1B] dark:text-[#FECACA]">Kosongkan</button>
+                </p>
+
                 @error('photos')
                     <p class="mt-2 text-xs font-bold text-[#991B1B] dark:text-[#FECACA]">{{ $message }}</p>
                 @enderror
-                <p class="mt-2 text-xs text-[#64748B] dark:text-[#cbd5e1]">JPG/PNG/WEBP, maksimal 5MB per foto, maksimal 8 foto sekali unggah.</p>
+                <p class="mt-2 text-xs text-[#64748B] dark:text-[#cbd5e1]">
+                    Tombol <b>Ambil Foto</b> langsung membuka kamera HP — boleh dipotret berkali-kali, semua terkumpul jadi satu.
+                    JPG/PNG/WEBP, maksimal 5MB per foto, maksimal 8 foto sekali unggah.
+                </p>
                 <x-btn type="submit" variant="brand" icon="upload" class="mt-3">Unggah Foto</x-btn>
             </form>
+
+            <script>
+                function jdPackingEls() {
+                    return [document.getElementById('packing-cam'), document.getElementById('packing-gal')];
+                }
+
+                function jdPackingFiles() {
+                    return jdPackingEls().flatMap(function (i) { return Array.from(i.files || []); });
+                }
+
+                function jdPackingCount() {
+                    var files = jdPackingFiles();
+                    var box = document.getElementById('packing-picked');
+                    if (!box) return;
+                    if (!files.length) { box.hidden = true; return; }
+                    box.hidden = false;
+                    document.getElementById('packing-picked-text').textContent =
+                        files.length + ' foto siap diunggah: ' + files.map(function (f) { return f.name; }).join(', ');
+                }
+
+                // Foto dari kamera dipindahkan ke input galeri supaya bisa dipotret
+                // berkali-kali sebelum ditekan "Unggah Foto" satu kali.
+                function jdPackingAbsorb() {
+                    var cam = document.getElementById('packing-cam');
+                    var gal = document.getElementById('packing-gal');
+                    if (!cam || !cam.files.length) return;
+                    try {
+                        var dt = new DataTransfer();
+                        Array.from(gal.files).forEach(function (f) { dt.items.add(f); });
+                        Array.from(cam.files).forEach(function (f) { dt.items.add(f); });
+                        gal.files = dt.files;
+                        cam.value = '';
+                    } catch (e) {
+                        // DataTransfer tidak didukung: foto tetap ikut terkirim dari input kamera.
+                    }
+                    jdPackingCount();
+                }
+
+                function jdPackingClear() {
+                    jdPackingEls().forEach(function (i) { i.value = ''; });
+                    jdPackingCount();
+                }
+
+                function jdPackingCheck(e) {
+                    var n = jdPackingFiles().length;
+                    var box = document.getElementById('packing-picked');
+                    var text = document.getElementById('packing-picked-text');
+                    if (!n) {
+                        e.preventDefault();
+                        box.hidden = false;
+                        text.textContent = 'Ambil atau pilih foto dulu ya.';
+                        return false;
+                    }
+                    if (n > 8) {
+                        e.preventDefault();
+                        box.hidden = false;
+                        text.textContent = 'Maksimal 8 foto sekali unggah — kosongkan dulu, lalu unggah 8 foto.';
+                        return false;
+                    }
+                    jdPackingCount();
+                    return true;
+                }
+            </script>
         </x-card>
 
         {{-- Caption + kirim --}}
