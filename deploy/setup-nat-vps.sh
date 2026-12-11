@@ -24,6 +24,10 @@
 #   --domain <host>          domain (default: nitipdiend.web.id)
 #   --web-ports <a,b>        port NAT tambahan yang juga dilayani (default: 51180)
 #   --ci-user <user>         user SSH untuk GitHub Actions (default: root)
+#
+# Catatan: pakai cache-buster saat mengunduh supaya tidak kena cache CDN:
+#   curl -fsSL -o /tmp/jastip-setup.sh \
+#     "https://raw.githubusercontent.com/masmbull/jastip/main/deploy/setup-nat-vps.sh?$(date +%s)"
 # =============================================================================
 set -euo pipefail
 
@@ -44,7 +48,7 @@ while [ $# -gt 0 ]; do
     --domain)     APP_DOMAIN="${2:?--domain butuh nilai}"; shift 2 ;;
     --web-ports)  WEB_PORTS="${2:?--web-ports butuh nilai}"; shift 2 ;;
     --ci-user)    CI_USER="${2:?--ci-user butuh nilai}"; shift 2 ;;
-    -h|--help)    sed -n '2,30p' "$0"; exit 0 ;;
+    -h|--help)    sed -n '2,31p' "$0"; exit 0 ;;
     *) echo "ARGUMEN TIDAK DIKENAL: $1" >&2; exit 1 ;;
   esac
 done
@@ -60,6 +64,11 @@ trap 'printf "\n    GAGAL di baris %s: %s (exit %s)\n" "$LINENO" "$BASH_COMMAND"
 export DEBIAN_FRONTEND=noninteractive
 START_TS="$(date +%s)"
 ENV_FILE="$APP_PATH/.env"
+
+# Penanda versi: kalau baris ini tidak muncul di layar, file yang dijalankan
+# adalah versi lama (cache CDN) — unduh ulang dengan cache-buster.
+SETUP_REV="2026-12-11.2-timeout"
+printf 'setup-nat-vps rev %s\n' "$SETUP_REV"
 
 # -----------------------------------------------------------------------------
 say "1/8 Paket dasar + swap"
