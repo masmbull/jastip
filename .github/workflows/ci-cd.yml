@@ -122,7 +122,7 @@ jobs:
           retention-days: 3
 
   deploy:
-    name: CD - Deploy to AWS EC2
+    name: CD - Deploy to VPS
     needs: ci
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -165,12 +165,15 @@ jobs:
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
+          # VPS NAT memakai port SSH non-standar; secret opsional, default 22.
+          EC2_SSH_PORT: ${{ secrets.EC2_SSH_PORT || '22' }}
         run: |
           set -euo pipefail
           test -n "$EC2_HOST"
           test -n "$EC2_USER"
 
           scp \
+            -P "$EC2_SSH_PORT" \
             -i ~/.ssh/id_ed25519 \
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
@@ -181,10 +184,12 @@ jobs:
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_PORT: ${{ secrets.EC2_SSH_PORT || '22' }}
         run: |
           set -euo pipefail
 
           ssh \
+            -p "$EC2_SSH_PORT" \
             -i ~/.ssh/id_ed25519 \
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
