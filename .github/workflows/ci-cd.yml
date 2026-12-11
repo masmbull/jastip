@@ -146,23 +146,27 @@ jobs:
       - name: Configure SSH
         env:
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
-          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$EC2_SSH_KEY"
-          test -n "$EC2_KNOWN_HOSTS"
 
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
 
           # tr -d '\r': secret sering di-paste dari Windows (CRLF) — satu \r di
-          # akhir baris membuat kunci base64 tidak valid dan ssh menolaknya.
+          # akhir baris membuat kunci privat tidak valid.
           printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
 
-          printf '%s\n' "$EC2_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          # Kunci host VPS (PUBLIK — boleh ada di repo, sengaja tidak di-secret
+          # supaya tidak pernah lagi gagal karena paste CRLF/terpotong).
+          cat > ~/.ssh/known_hosts <<'KNOWN_HOSTS_EOF'
+          [143.20.199.50]:51122 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA//GyAZD+3tnq/ADlFb1+HxX6amj7Kj1w9dopXsVJEl
+          [143.20.199.50]:51122 ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDbL6gMgcZQavN9Ctkqj+2PiiOUCvaDBh39AZSM/mssRr/vvb0Jwgr97z3oYylrceUvC9uyGUE1N+09GZ6Rptib23SjavXvBIt2FJEmz5M43s5Kvvv+CV1OU/SBn/n0xrs7X3lqAPDkfZpUFhpwEYYTvGLWQTrQw6tKgxuHVz9incZe7NCHfdwjjKPIbYmP1ThNecAyF4VEJit5KtlQkuhH3Uns5RCtpHcqc4DenaZzAoRYfI/E2gI6bi2K0g7+SwPODJA0S/yQDVSBfxyHr6g/rpiCxNstWgFbASEBoyMZa4ii0Oo1qh80VjB01Yd2az6aC323D8Ixjm/0fYenNxr1L/s1OTKHqwN8c+afrnp8xE2Qb8Q9PEP/d4WrpWiXKqGUD/SbNkob45xwwQWRaTiS+rpt+N6ClEn9NSwf2YSRXVvq71UW8fyluN34yk4BMxQ0pOBtvD92M/ww8qTZyt5yH2wbz44IKKjYMr2SMIXT9nAsl31XkAk2G8K8o0v/O+E=
+          [143.20.199.50]:51122 ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBPFxwMQjnELgGqjIcmJjsgX3+eI5J5cZF2uJPvoIcCh727vbcfFTSHxb8qxopL53FJH9hRpnBqXTHXu9FrnMaNU=
+          KNOWN_HOSTS_EOF
           chmod 600 ~/.ssh/known_hosts
-          # Gagal cepat & terbaca kalau isi secret bukan kunci host yang valid.
+          # Gagal cepat & terbaca kalau kunci host tidak valid.
           ssh-keygen -l -f ~/.ssh/known_hosts >/dev/null
 
       - name: Upload release to EC2
