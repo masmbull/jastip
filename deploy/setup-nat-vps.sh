@@ -525,7 +525,8 @@ else
 fi
 printf ' Database : %s / user %s (password di %s)\n' "$DB_NAME" "$DB_USER" "$ENV_FILE"
 printf ' Kode     : %s (branch %s)\n' "$APP_PATH" "$REPO_BRANCH"
-printf '------------------------------------------------------------------------------\n'
+# Format diawali '-' akan dibaca bash sebagai opsi printf — pakai '%s'.
+printf '%s\n' '------------------------------------------------------------------------------'
 printf ' Berikutnya (di mesin Windows, bukan di VPS):\n'
 printf '   1. ssh-keyscan -p <SSH_PORT> <IP_VPS>  >  ...\\.ssh\\jastip_vps_known_hosts\n'
 printf '   2. Set 5 secret GitHub Actions: EC2_HOST, EC2_USER, EC2_SSH_PORT,\n'
