@@ -140,10 +140,25 @@ max_execution_time = 120
 INI
 
 if ! command -v composer >/dev/null 2>&1; then
-  curl -sS https://getcomposer.org/installer -o /tmp/composer-setup.php
-  php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer --quiet
-  rm -f /tmp/composer-setup.php
+  echo "    memasang Composer (getcomposer.org -> paket Ubuntu -> rilis GitHub)..."
+  if curl -fsSL --connect-timeout 8 --max-time 120 https://getcomposer.org/installer \
+      -o /tmp/composer-setup.php \
+    && php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer --quiet; then
+    rm -f /tmp/composer-setup.php
+  else
+    rm -f /tmp/composer-setup.php
+    echo "    getcomposer.org gagal/lambat — mencoba sumber lain..."
+    apt-get install -y --no-install-recommends composer || true
+    if ! command -v composer >/dev/null 2>&1; then
+      curl -fsSL --connect-timeout 8 --max-time 180 \
+        -o /usr/local/bin/composer \
+        https://github.com/composer/composer/releases/latest/download/composer.phar \
+        && chmod +x /usr/local/bin/composer || true
+    fi
+  fi
 fi
+command -v composer >/dev/null 2>&1 \
+  || die "Composer gagal dipasang dari ketiga sumber — cek koneksi keluar ke getcomposer.org / github.com"
 ok "Composer $(composer --version 2>/dev/null | head -1)"
 
 # -----------------------------------------------------------------------------
@@ -216,10 +231,12 @@ fi
 
 # Puppeteer HARUS global: node_modules project tidak ikut ter-deploy, dan
 # Browsershot mencari modul 'puppeteer' lewat NODE_PATH=$(npm root -g).
+# timeout inti supaya unduhan yang macet mati dengan pesan jelas, bukan diam.
 export PUPPETEER_CACHE_DIR=/opt/puppeteer
 mkdir -p "$PUPPETEER_CACHE_DIR"
-npm install -g puppeteer >/dev/null
-npx --yes puppeteer browsers install chrome >/dev/null
+echo "    memasang Puppeteer + Chrome (~150MB, bisa beberapa menit)..."
+timeout 900 npm install -g puppeteer >/dev/null
+timeout 900 npx --yes puppeteer browsers install chrome >/dev/null
 chmod -R a+rX "$PUPPETEER_CACHE_DIR"
 
 CHROME_REAL="$(find "$PUPPETEER_CACHE_DIR/chrome" -type f -name chrome -path '*chrome-linux64*' 2>/dev/null | head -n1)"
@@ -336,14 +353,17 @@ elif [ -e "$APP_PATH" ]; then
   die "$APP_PATH sudah ada tapi bukan git repo — periksa manual"
 else
   mkdir -p "$(dirname "$APP_PATH")"
+  echo "    clone $REPO_URL (branch $REPO_BRANCH)..."
   git clone --branch "$REPO_BRANCH" "$REPO_URL" "$APP_PATH"
 fi
 
 if [ -f "$ENV_FILE" ]; then
   echo "    .env sudah ada — tidak ditimpa"
 else
-  curl -fsSL "https://raw.githubusercontent.com/masmbull/jastip/${REPO_BRANCH}/deploy/.env.production.example" \
-    -o /tmp/jastip-env.example || die "gagal mengunduh template .env dari GitHub"
+  echo "    mengunduh template .env dari GitHub..."
+  curl -fsSL --connect-timeout 8 --max-time 60 \
+    "https://raw.githubusercontent.com/masmbull/jastip/${REPO_BRANCH}/deploy/.env.production.example" \
+    -o /tmp/jastip-env.example || die "gagal mengunduh template .env dari GitHub (raw.githubusercontent.com)"
   GLOBAL_MODULES="$(npm root -g 2>/dev/null || true)"
   NODE_MODULE_PATH=""
   if [ -n "$GLOBAL_MODULES" ] && [ -d "$GLOBAL_MODULES/puppeteer" ]; then
@@ -363,6 +383,7 @@ else
 fi
 
 cd "$APP_PATH"
+echo "    composer install --no-dev (dependensi produksi)..."
 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 grep -q '^APP_KEY=base64:' "$ENV_FILE" || php artisan key:generate --force
