@@ -328,6 +328,33 @@ class ManualInvoiceTest extends TestCase
             ]);
     }
 
+    public function test_store_saves_item_brand_and_invoice_shows_it(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $this->actingAs($admin)->post(route('admin.orders.store'), [
+            'customer_name' => 'Pelanggan Brand',
+            'customer_whatsapp' => '081200007777',
+            'customer_address' => 'Jl. Brand 1',
+            'items' => [
+                [
+                    'product_name' => 'Cushion Shade Vanilla',
+                    'product_brand' => 'Skintific',
+                    'quantity' => 1,
+                    'product_price' => 150_000,
+                ],
+            ],
+        ])->assertRedirect(route('admin.invoices.index'));
+
+        $order = Order::latest('id')->firstOrFail();
+        $this->assertSame('Skintific', $order->items()->first()->product_brand);
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.invoice', $order))
+            ->assertOk()
+            ->assertSee('Skintific Cushion Shade Vanilla');
+    }
+
     public function test_shipping_options_and_quote_return_json(): void
     {
         $admin = User::where('role', 'admin')->firstOrFail();

@@ -252,6 +252,19 @@ class InvoiceTemplateTest extends TestCase
             ->assertSee($product->brand.' Cushion Shade Vanilla');
     }
 
+    public function test_product_table_shows_stored_brand_without_linked_product(): void
+    {
+        $order = $this->makeOrder();
+        $this->addItem($order, [
+            'product_brand' => 'Skintific',
+            'product_name' => 'Cushion Shade Vanilla',
+        ]);
+
+        $this->invoiceHtml($order)
+            ->assertOk()
+            ->assertSee('Skintific Cushion Shade Vanilla');
+    }
+
     public function test_product_table_does_not_duplicate_brand_already_in_name(): void
     {
         $product = Product::whereNotNull('brand')->firstOrFail();

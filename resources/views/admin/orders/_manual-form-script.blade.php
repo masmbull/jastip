@@ -29,12 +29,12 @@
             quoteError: '',
             selectedCourier: '',
             items: oldItems.length ? oldItems.map((o, i) => ({
-                key: i + 1, name: o.product_name || '', unit: o.unit || 'pcs',
+                key: i + 1, brand: o.product_brand || '', name: o.product_name || '', unit: o.unit || 'pcs',
                 status: o.status || 'ready', qty: Number(o.quantity) || 1,
                 price: Number(o.product_price) || 0, weight: Number(o.weight) || 0, deposit: Number(o.deposit) || 0,
                 fee: Number(o.fee) || 0,
                 open: false, loading: false, suggestions: [], _abort: null,
-            })) : [{ key: 1, name: '', unit: 'pcs', status: 'ready', qty: 1, price: 0, weight: 0, deposit: 0, fee: 0, open: false, loading: false, suggestions: [], _abort: null }],
+            })) : [{ key: 1, brand: '', name: '', unit: 'pcs', status: 'ready', qty: 1, price: 0, weight: 0, deposit: 0, fee: 0, open: false, loading: false, suggestions: [], _abort: null }],
             seq: oldItems.length || 1,
             saving: false,
 
@@ -181,7 +181,7 @@
 
             addItem() {
                 this.seq++;
-                this.items.push({ key: this.seq, name: '', unit: 'pcs', status: 'ready', qty: 1, price: 0, weight: 0, deposit: 0, fee: 0, open: false, loading: false, suggestions: [], _abort: null });
+                this.items.push({ key: this.seq, brand: '', name: '', unit: 'pcs', status: 'ready', qty: 1, price: 0, weight: 0, deposit: 0, fee: 0, open: false, loading: false, suggestions: [], _abort: null });
             },
             removeItem(idx) {
                 if (this.items[idx]?._abort) this.items[idx]._abort.abort();
@@ -214,9 +214,10 @@
                 }
             },
             pickProduct(idx, s) {
-                // display_name = brand + nama produk, supaya invoice
-                // menampilkan brand lebih dulu (mis. Skintific Cushion ...).
-                this.items[idx].name = s.display_name || s.name;
+                // Brand disimpan di kolomnya sendiri; nama produk tetap
+                // bersih tanpa brand (invoice yang menggabungkan keduanya).
+                this.items[idx].brand = s.brand || '';
+                this.items[idx].name = s.name;
                 this.items[idx].price = s.price;
                 if (s.unit) this.items[idx].unit = s.unit;
                 this.items[idx].weight = Number(s.weight) || 0;

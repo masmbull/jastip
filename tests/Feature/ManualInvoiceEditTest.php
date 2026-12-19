@@ -64,7 +64,7 @@ class ManualInvoiceEditTest extends TestCase
             'fee' => 0,
             'down_payment' => 0,
             'items' => [
-                ['product_name' => 'Barang Baru', 'unit' => 'pcs', 'quantity' => 3, 'product_price' => 10_000],
+                ['product_name' => 'Barang Baru', 'product_brand' => 'Skintific', 'unit' => 'pcs', 'quantity' => 3, 'product_price' => 10_000],
             ],
         ], $overrides);
     }
@@ -96,6 +96,7 @@ class ManualInvoiceEditTest extends TestCase
         $this->assertSame(30_000, $order->total);
         $this->assertSame(1, $order->items()->count());
         $this->assertSame('Barang Baru', $order->items()->first()->product_name);
+        $this->assertSame('Skintific', $order->items()->first()->product_brand);
         $this->assertSame(Order::STATUS_AWAITING_PAYMENT, $order->status);
     }
 

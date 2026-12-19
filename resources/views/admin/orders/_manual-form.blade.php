@@ -263,7 +263,7 @@
                     </div>
 
                     <div class="hidden lg:grid grid-cols-12 gap-2 px-1 text-[11px] font-black text-[#475569] dark:text-[#D6D3D1] uppercase tracking-wider">
-                        <div class="col-span-2">Produk</div>
+                        <div class="col-span-2">Brand / Produk</div>
                         <div class="col-span-1">Satuan</div>
                         <div class="col-span-1">Status</div>
                         <div class="col-span-1 text-center">Qty</div>
@@ -278,7 +278,13 @@
                         <template x-for="(item, idx) in items" :key="item.key">
                             <div class="grid grid-cols-12 gap-2 items-start border-2 border-[#141414]/15 dark:border-[#FAF6EF]/15 rounded-[10px] p-2.5">
                                 <div class="col-span-12 sm:col-span-6 lg:col-span-2 relative">
-                                    <span class="lg:hidden text-[11px] font-black uppercase text-[#475569]">Produk *</span>
+                                    <span class="lg:hidden text-[11px] font-black uppercase text-[#475569]">Brand / Produk *</span>
+                                    {{-- Brand disimpan terpisah dari nama produk, supaya
+                                         invoice bisa menampilkan brand lebih dulu tanpa
+                                         menebak dari teks nama. --}}
+                                    <input type="text" :name="`items[${idx}][product_brand]`" x-model="item.brand"
+                                           placeholder="Brand (opsional)" autocomplete="off"
+                                           class="nb-input w-full px-3 py-2 text-sm mb-1.5">
                                     <input type="text" :name="`items[${idx}][product_name]`" x-model="item.name"
                                            @input.debounce.400ms="searchProduct(idx)" @click.away="item.open = false"
                                            @focus="item.suggestions.length && (item.open = true)"
