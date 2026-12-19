@@ -1,12 +1,15 @@
 ---
 name: sensitive-data-git
 description: >-
-  Keep real people data, credentials, and dumps out of git across any domain
-  (identity, auth secrets, financial, health, CRM, education, infra dumps);
-  prefer gitignored private storage; anonymize tests/factories/seeders; redact
-  logs. Use when committing, staging, writing fixtures, importing
-  CSV/Excel/JSON/SQL, reviewing PRs for PII/secrets, or when the user mentions
-  anonymize, sensitive data, private storage, or gitleaks.
+  Keep real people data, credentials (including PPK/PEM key files), and dumps
+  out of git across any domain (identity, auth secrets, financial, health, CRM,
+  education, infra dumps);
+  prefer gitignored private storage; anonymize tests/factories/seeders; keep
+  DB-bound identities (emails/names that become rows or identify real accounts)
+  in env/private storage — not hardcoded in committed source; redact logs. Use
+  when committing, staging, writing fixtures, importing CSV/Excel/JSON/SQL,
+  reviewing PRs for PII/secrets, or when the user mentions anonymize, sensitive
+  data, private storage,   PPK/PEM keys, or gitleaks.
 ---
 
 # Sensitive Data and Git
@@ -30,6 +33,46 @@ fully fictional. Full taxonomy: [sensitive-catalog.md](sensitive-catalog.md).
 4. **Never log** secrets or identity payloads (see redaction list).
 5. **On leak:** rotate secrets, remove from the working tree, stop. Do **not**
    rewrite git history unless the user explicitly asks.
+6. **PPK and PEM files are forbidden everywhere in the repository** — no
+   tracked, untracked, ignored, staged, or historical copies; keep them outside
+   the repo entirely. No exceptions for certificates or public material.
+7. **User-private material is off-limits to agents** — see below (SSH/VPS keys,
+   PPK/PEM files, live `.env`, cloud creds). Do not hunt, open, quote, or
+   “helpfully” surface them.
+
+## User-private material — agents must skip
+
+These belong to the human / ops host, not the agent context. If found or
+requested in a way that would expose them:
+
+**Do not**
+
+- Search the disk for `id_ed25519`, `id_rsa`, `.ssh/`, deploy/vps `*.pub`/key files
+  “to wire deploy”
+- Search for, open, read, quote, copy, or inspect any `*.ppk` or `*.pem` file.
+  Their paths may be checked by the guard, but never their contents.
+- `Read` / `cat` / print private **or** matching public deploy keys
+- Paste key bodies (or fingerprints that identify a live host key) into chat,
+  commits, docs, CI logs, or screenshots
+- Copy keys into the repo “temporarily” or into workflow YAML
+- Ask the user to paste a private key into the chat
+
+**Do**
+
+- **Skip** those paths immediately; treat as private user property
+- Keep all PPK/PEM files outside the repository, including ignored folders.
+  Add case-insensitive `.gitignore` patterns for both extensions as a backstop,
+  not as permission to store them inside the repo.
+- Tell the user deploy/VPS auth must stay in **GitHub Actions secrets** (or the
+  local SSH agent) — never in git
+- If a key is already tracked: instruct `git rm --cached`, rotate if exposed,
+  strengthen `.gitignore` — still **do not** open or reprint the key material
+- Continue the task using secret **names** / docs only (e.g. `SSH_PRIVATE_KEY`
+  Actions secret), never the value
+
+Same skip rule applies to live `.env`, cloud credential JSON, and other
+catalog §2/§9 secrets: detect for guard purposes if needed, but do not load or
+echo contents.
 
 ## Prefer local private storage — never git
 
@@ -69,7 +112,7 @@ Block real instances of **any** of these categories (details in
 | Category | Examples agents should watch for |
 |---|---|
 | Identity / contact | Names, emails, phones, addresses, national IDs, passports |
-| Auth / secrets | Passwords, PINs, JWT, API keys, private keys, `.env`, cloud creds |
+| Auth / secrets | Passwords, PINs, JWT, API keys, `.env`, cloud creds, SSH/VPS keys (**private and `.pub`**) |
 | Financial | Bank/IBAN, card data, payroll, invoices naming real customers |
 | Health / biometrics | Diagnoses, medical IDs, face embeddings, raw biometric payloads |
 | CRM / comms | Customer exports, ticket/chat/email dumps with real users |
@@ -77,8 +120,9 @@ Block real instances of **any** of these categories (details in
 | Location / device | Precise GPS tracks, device IDs joined to identity |
 | Infra dumps | SQL/Redis/ES dumps, TF state, kube secrets, HAR/CI logs with tokens |
 
-**High-risk shapes:** `xlsx/csv/sql/dump/parquet`, `.env*`, `*.pem`/`*.key`,
-`*credentials*.json`, `.har`, heap/core dumps — guilty until proven anonymized.
+**High-risk shapes:** `xlsx/csv/sql/dump/parquet`, `.env*`, `*.pem`/`*.ppk`/`*.key`,
+`id_ed25519` / `id_ed25519.pub` / deploy key pairs, `*credentials*.json`, `.har`,
+heap/core dumps — guilty until proven anonymized.
 
 ## Never commit
 
@@ -88,6 +132,11 @@ the file is fully anonymized / non-secret:
 - Spreadsheets or data files with real people or regulated payloads
 - Seed / snapshot JSON with real identities or live secrets
 - Credentials and key material (see catalog §2 and §9)
+- Any `*.ppk` or `*.pem` file, including certificates and public material; these
+  must not exist anywhere in the repository or its Git history
+- **SSH / VPS / deploy key pairs** (`id_ed25519`, `id_rsa`, matching `.pub`,
+  `.ssh/`, deploy/vps key files) — no exceptions for “public key only”; keep
+  deploy material in **GitHub Actions secrets** (or the host SSH agent), not git
 - Backups and DB/search/queue dumps
 - Deploy/CI logs, screenshots, or HAR files that expose PII or secrets
 
@@ -97,14 +146,22 @@ the file is fully anonymized / non-secret:
 - Fully fictional test fixtures
 - `.env.example` with placeholders only (no real secrets)
 
-## Tests, factories, seeders, fixtures
+## Tests, factories, seeders, fixtures — and any source that feeds the DB
 
 Summary (full how-to: [`safe-demo-data`](../safe-demo-data/SKILL.md)):
 
 - Use fictional identities only: `Sample…` / `Test…` labels or Faker/`fake()`
-- Demo seeders must refuse `production`; secrets from env/config, not literals
+- Demo seeders must refuse `production`
+- **Secrets and DB-bound identities** (emails, names, usernames that become DB
+  rows or identify real accounts) come from env / private storage — not string
+  literals in committed source (seeders, config, constants, YAML/JSON helpers,
+  scripts, etc.). `.env.example` may document keys with `@example.com` /
+  `Sample…` placeholders only
 - Prefer obvious fake codes (`TST…`, `DEV…`) unless asserting a product code-prefix
-- Before commit: scan the diff for real names, government IDs, phones, live keys
+- Before commit: scan the diff for real names, **emails**, government IDs,
+  phones, live keys — **anywhere** those values are supplied for persistence,
+  not only classic seeder/test paths. Path blocklists and gitleaks often miss
+  ordinary emails
 
 ## Logging and audit redaction
 
@@ -136,9 +193,13 @@ explicitly requests it.
 Before any commit or PR the user requests:
 
 - [ ] Staged set has no blocked people-data files
-- [ ] No hard-coded real PII in source, tests, or seeders
+- [ ] No hard-coded real PII in source, tests, seeders, or other committed files
+- [ ] No real/ops emails or names hardcoded where they become DB rows or identify
+      real accounts — use env/private storage
 - [ ] New fixtures use fictional identities only
-- [ ] No credential files (`.env`, keys, tokens) staged
+- [ ] No credential files (`.env`, SSH/VPS keys, tokens) staged
+- [ ] No PPK/PEM files anywhere in the repo working tree, index, or Git history
+- [ ] Agent did not open/print user-private keys or live secret files
 - [ ] Logs/audit paths do not print identity or secret values
 
 If blocked material is found: **stop**, warn the user, and keep it out of the
@@ -153,13 +214,15 @@ bash scripts/check-sensitive-paths.sh
 ```
 
 CI should also run a tracked-path blocklist and secret scanning. Path checks
-catch people dumps by location; gitleaks catches credentials in file content.
+catch people dumps by location; the path guard also checks PPK/PEM filenames in
+the working tree and Git history, while gitleaks catches key material in content.
 Do not weaken those checks without an explicit request.
 
 Sibling skills:
 
 - [`sensitive-path-guard`](../sensitive-path-guard/SKILL.md) — `check-sensitive-paths.sh`
 - [`gitleaks-guard`](../gitleaks-guard/SKILL.md) — gitleaks config + CI
+- [`server-credentials`](../server-credentials/SKILL.md) — VPS/server credential handling
 
 ## Install into a repo
 

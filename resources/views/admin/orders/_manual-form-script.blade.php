@@ -214,7 +214,9 @@
                 }
             },
             pickProduct(idx, s) {
-                this.items[idx].name = s.name;
+                // display_name = brand + nama produk, supaya invoice
+                // menampilkan brand lebih dulu (mis. Skintific Cushion ...).
+                this.items[idx].name = s.display_name || s.name;
                 this.items[idx].price = s.price;
                 if (s.unit) this.items[idx].unit = s.unit;
                 this.items[idx].weight = Number(s.weight) || 0;

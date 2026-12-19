@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Address;
+use App\Models\Category;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -296,6 +298,34 @@ class ManualInvoiceTest extends TestCase
             ->getJson(route('admin.orders.product-search', ['q' => '']))
             ->assertOk()
             ->assertExactJson([]);
+    }
+
+    public function test_product_search_returns_brand_first_display_name(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $product = Product::create([
+            'category_id' => Category::firstOrFail()->id,
+            'name' => 'Cushion Shade Vanilla',
+            'brand' => 'Skintific',
+            'slug' => 'skintific-cushion-shade-vanilla-test',
+            'description' => 'Produk uji pencarian brand.',
+            'price' => 150_000,
+            'stock' => 10,
+            'unit' => 'pcs',
+            'is_active' => true,
+        ]);
+
+        $this->assertSame('Skintific Cushion Shade Vanilla', $product->displayName());
+
+        $this->actingAs($admin)
+            ->getJson(route('admin.orders.product-search', ['q' => 'Cushion Shade Vanilla']))
+            ->assertOk()
+            ->assertJsonFragment([
+                'id' => $product->id,
+                'brand' => 'Skintific',
+                'display_name' => 'Skintific Cushion Shade Vanilla',
+            ]);
     }
 
     public function test_shipping_options_and_quote_return_json(): void

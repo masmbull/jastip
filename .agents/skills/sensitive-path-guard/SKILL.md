@@ -3,18 +3,20 @@ name: sensitive-path-guard
 description: >-
   Add and maintain a git tracked-path blocklist script
   (scripts/check-sensitive-paths.sh): blocked/allowed regexes, CI wiring,
-  allowlist exceptions, and failure triage. Use when blocking .env, bak/,
-  dumps, credential JSON, or people spreadsheets from entering git, or when
-  pairing path checks with gitleaks and sensitive-data policy.
+  allowlist exceptions, and failure triage. Use when blocking .env, PPK/PEM,
+  bak/, dumps, credential JSON, or people spreadsheets from entering git, or
+  when pairing path checks with gitleaks and sensitive-data policy.
 ---
 
 # Sensitive Path Guard
 
 Fail CI (and local checks) when **git-tracked paths** look like secrets, local
-backups, or people-data dumps. This guards **path names / locations**, not file
-contents — pair with [`gitleaks-guard`](../gitleaks-guard/SKILL.md) for content
-secrets and [`sensitive-data-git`](../sensitive-data-git/SKILL.md) for policy and
-anonymized fixtures.
+backups, or people-data dumps. For PPK/PEM, also check ignored/untracked working
+tree names and reachable Git history filenames. This guards **path names /
+locations**, not file contents — pair with
+[`gitleaks-guard`](../gitleaks-guard/SKILL.md) for content secrets and
+[`sensitive-data-git`](../sensitive-data-git/SKILL.md) for policy and anonymized
+fixtures.
 
 Private-dir block patterns are **stack-agnostic defaults** (Laravel
 `storage/app/private/`, plus generic `storage/private/`, `var/private/`,
@@ -30,8 +32,10 @@ Private-dir block patterns are **stack-agnostic defaults** (Laravel
 
 ## Core rules
 
-1. **Scan tracked paths only** — `git ls-files` (what would ship), not the whole
-   working tree of gitignored storage.
+1. **Scan tracked paths** — `git ls-files` (what would ship) for the general
+   blocklist. The PPK/PEM-specific check also scans all working-tree filenames
+   (including ignored/untracked files) and Git history filenames without
+   reading file contents.
 2. **Deny by default for known bad shapes** — `.env*` (except `.env.example`),
    `bak/`, `*.sql`/`*.dump`, credential JSON, people spreadsheets under tracked
    trees.
@@ -39,16 +43,21 @@ Private-dir block patterns are **stack-agnostic defaults** (Laravel
    live in git.
 4. **Never weaken** the script to land a dump “just this once”.
 5. **Do not `git add -f`** gitignored private storage.
-6. On failure: move the file to gitignored storage (or delete), unstage, fix
-   `.gitignore` if needed, re-run.
+6. On a real sensitive-file failure, give the complete recovery sequence:
+   move it out of tracked paths to gitignored private storage (or delete it),
+   remove the original path from Git's index, fix `.gitignore` if needed, and
+   rerun the path check. Do not stop at “delete or replace” or suggest a broad
+   path allowlist.
+7. **PPK/PEM files must not exist anywhere in the repo**, including ignored
+   directories and Git history. Keep them outside the repo; never allowlist them.
 
 ## Guard triad
 
 | Guard | Catches |
 |---|---|
-| This skill (path script) | Tracked dumps, `.env`, `bak/`, credential filenames |
+| This skill (path script) | Tracked dumps, `.env`, `bak/`, credential filenames; PPK/PEM names in worktree/index/history |
 | `gitleaks-guard` | Secret **content** in any tracked file |
-| `sensitive-data-git` | Policy: where to store data, anonymize fixtures, log redaction |
+| `sensitive-data-git` + `safe-demo-data` | Policy: where to store data, anonymize fixtures, log redaction; **manual** review for hardcoded DB-bound emails/names in committed source (paths alone will not catch them) |
 
 ## Install the script
 
@@ -65,8 +74,8 @@ Private-dir block patterns are **stack-agnostic defaults** (Laravel
 bash scripts/check-sensitive-paths.sh
 ```
 
-Expect either `Sensitive-path check passed.` or a list of `BLOCKED tracked path:`
-lines and exit code `1`.
+Expect either `Sensitive-path check passed.` or blocked-path messages and exit
+code `1`. PPK/PEM findings report counts only, never paths or file contents.
 
 ## Designing regexes
 
@@ -74,7 +83,12 @@ lines and exit code `1`.
 
 - `.env*` (except allowlisted `.env.example`), `bak/`, `*.sql` / `*.dump` / `*.backup`
 - Tabular dumps under `data/`, `exports/`, `imports/`, `uploads/`
-- Credential/key material (`credentials*.json`, `*.pem`/`*.p12`, `id_rsa`, kubeconfig, `*.tfstate`)
+- Credential/key material (`credentials*.json`, `*.pem`/`*.ppk`/`*.p12`, kubeconfig, `*.tfstate`)
+- **SSH / VPS / deploy keys** — `id_ed25519` / `id_rsa` **and** matching `.pub`,
+  `.ssh/`, `*_ed25519`, deploy/vps key names (private **and** public). Keep them in
+  GitHub Actions secrets / local agent — never “just commit the public key”.
+  **Agents must skip:** do not search for, open, or print these files; they are
+  user-private. Point to Actions secrets instead.
 - Private storage dirs (`storage/app/private/`, `storage|var|.data/private/`, `secrets/`)
 - Ops artifacts (`.har`, deploy/ci logs, heap/core dumps)
 
@@ -96,6 +110,7 @@ When adding or changing the path guard:
 
 - [ ] Script lives at `scripts/check-sensitive-paths.sh` and is executable
 - [ ] Baseline blocked patterns present
+- [ ] PPK/PEM filename check covers ignored/untracked paths and Git history
 - [ ] Allowlist only for intentional non-secret tracked files
 - [ ] CI runs the script before or beside gitleaks
 - [ ] `AGENTS.md` points humans/agents at the script
@@ -106,9 +121,19 @@ When adding or changing the path guard:
 See [examples.md](examples.md). Short version:
 
 1. Read the blocked path + matched regex
-2. If real sensitive file → untrack, move to gitignored storage, keep out of git
-3. If intentional anonymized stub → add a **narrow** allowed regex
-4. Re-run the script; do not skip CI
+2. If it is real sensitive data, do not open or print its contents. If it must
+   be retained, move it out of tracked paths to the repo's documented,
+   gitignored private directory (or outside the repo); otherwise delete it.
+3. Ensure the private destination is ignored, then remove the original tracked
+   path from the index with `git rm --cached -- <tracked-path>`. For a path
+   already tracked in `HEAD`, do not use `git restore --staged` as the fix: that
+   restores the index entry instead of removing the tracked path.
+4. If the file was committed or pushed, explain that removing it from the
+   current index does not erase Git history; follow the repo's incident policy.
+   Do not rewrite history unless explicitly asked.
+5. Re-run `bash scripts/check-sensitive-paths.sh` and confirm the blocked path
+   is gone. Never allowlist real sensitive data; only use a narrow allowlist for
+   a verified anonymized reference file.
 
 ## Install into a repo
 

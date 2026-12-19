@@ -292,7 +292,7 @@
                                         <template x-for="s in item.suggestions" :key="s.id">
                                             <button type="button" @click="pickProduct(idx, s)"
                                                     class="w-full text-left px-3 py-2.5 text-sm font-bold hover:bg-[#FFF7D6] min-h-[44px]">
-                                                <span x-text="s.name"></span>
+                                                <span x-text="s.display_name || s.name"></span>
                                                 <span class="text-[#475569] num" x-text="' · ' + formatRp(s.price)"></span>
                                             </button>
                                         </template>

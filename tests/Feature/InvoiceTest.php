@@ -184,7 +184,10 @@ class InvoiceTest extends TestCase
             ->assertSee('PEMBAYARAN QRIS', false)
             ->assertSee('background: #FFFFFF')
             ->assertSee('data:image/svg+xml;base64', false)
-            ->assertSee('/storage/settings/invoice-logo.png');
+            // Logo di-inline sebagai data URI supaya Chrome headless tidak
+            // perlu request HTTP saat render invoice.
+            ->assertSee('class="invoice-logo"', false)
+            ->assertSee('data:image/png;base64', false);
     }
 
     public function test_non_admin_cannot_view_invoice(): void

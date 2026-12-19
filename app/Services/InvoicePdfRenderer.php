@@ -107,7 +107,12 @@ class InvoicePdfRenderer
     private function createBrowsershot(string $html): Browsershot
     {
         $browsershot = Browsershot::html($html)
-            ->waitUntilNetworkIdle()     // wait for Google Fonts & images
+            // Jangan tunggu networkidle: font/gambar eksternal yang lambat
+            // atau tidak bisa dijangkau server baru akan menahan render
+            // sampai timeout. Cukup DOM, lalu font/gambar ditunggu
+            // sebentar saja lewat script di bawah.
+            ->setOption('waitUntil', 'domcontentloaded')
+            ->waitForFunction($this->pageReadyScript(), timeout: 5000)
             ->timeout(30);
 
         // Windows: PHP exec() may not inherit the interactive PATH,
@@ -162,6 +167,50 @@ class InvoicePdfRenderer
         }
 
         return $browsershot;
+    }
+
+    /**
+     * Script yang menunggu font & gambar selesai, tapi SELALU selesai
+     * dalam ~1,5 detik walau ada request yang menggantung.
+     *
+     * waitUntilNetworkIdle menunggu sampai tidak ada koneksi sama sekali;
+     * satu font Google yang lambat/terblokir cukup untuk menahan seluruh
+     * render. Di sini request yang belum selesai hanya diberi waktu
+     * terbatas, lalu render tetap jalan dengan font fallback.
+     */
+    private function pageReadyScript(): string
+    {
+        return <<<'JS'
+        new Promise((resolve) => {
+            const limit = 1500;
+            const bounded = (promise) => Promise.race([
+                promise,
+                new Promise((done) => setTimeout(done, limit)),
+            ]);
+
+            const fonts = (document.fonts && document.fonts.status === 'loading')
+                ? new Promise((done) => {
+                    document.fonts.addEventListener('loadingdone', done, { once: true });
+                    document.fonts.addEventListener('loadingerror', done, { once: true });
+                })
+                : Promise.resolve();
+
+            const images = Promise.all([...document.images].map((img) => {
+                if (img.complete) return Promise.resolve();
+
+                return new Promise((done) => {
+                    img.addEventListener('load', done, { once: true });
+                    img.addEventListener('error', done, { once: true });
+                });
+            }));
+
+            // Dua frame supaya layout & paint sudah jalan sebelum
+            // screenshot diambil (fullPage bisa 0 width kalau terlalu dini).
+            Promise.all([bounded(fonts), bounded(images)]).then(() => {
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
+            });
+        })
+        JS;
     }
 
     /**

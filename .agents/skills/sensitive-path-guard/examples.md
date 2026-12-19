@@ -19,6 +19,26 @@ bash scripts/check-sensitive-paths.sh
 
 Do not add an allowlist for private storage.
 
+## Failure: tracked customer export
+
+```text
+BLOCKED tracked path: data/customer-export.csv
+```
+
+Do not open or print the file contents. If the real export is still needed,
+move it to the repo's documented private directory and confirm that destination
+is gitignored; otherwise delete it. Then remove the original path from Git's
+index and rerun the check:
+
+```bash
+git rm --cached -- data/customer-export.csv
+bash scripts/check-sensitive-paths.sh
+```
+
+For a path already tracked in `HEAD`, `git restore --staged` is not a substitute:
+it restores the index entry instead of removing the path from Git's index. Do
+not allowlist the export or its directory.
+
 ## Failure: tracked `.env`
 
 ```text
@@ -31,6 +51,37 @@ Fix:
 2. `git rm --cached .env`
 3. Confirm `.gitignore` includes `.env`
 4. Keep `.env.example` with placeholders only
+
+## Failure: SSH / VPS ed25519 keys (private or public)
+
+```text
+BLOCKED tracked path: deploy/id_ed25519
+BLOCKED tracked path: deploy/id_ed25519.pub
+```
+
+Fix:
+
+1. `git rm --cached` both private and public key files
+2. Store the deploy key in **GitHub Actions secrets** (or the server/agent), not the repo
+3. Ensure `.gitignore` covers `.ssh/`, `id_ed25519`, `id_ed25519.pub`, `*_ed25519`, `*_ed25519.pub`
+4. Do not re-add “just the `.pub`” — same policy as the private key
+5. **Agents:** do not `Read`/print the key to “confirm” — skip contents; only fix paths/ignores
+
+Gitleaks (content scan) should also catch OpenSSH private key bodies even if renamed.
+
+## Failure: PPK/PEM file present locally or in Git history
+
+The path guard reports only a count and withholds file paths. It checks names
+only; agents must not search for, open, or print key contents.
+
+1. Keep PPK/PEM files entirely outside the repository, including ignored folders.
+2. Remove any staged copy from the Git index and add case-insensitive PPK/PEM
+   patterns to `.gitignore` as a backstop.
+3. If the file was committed or pushed, follow the incident policy and rotate
+   credentials as appropriate. Do not rewrite history unless explicitly asked.
+4. Rerun `bash scripts/check-sensitive-paths.sh` and gitleaks.
+
+Never allowlist these paths or move them to gitignored storage inside the repo.
 
 ## Intentional stub needs allowlist
 
