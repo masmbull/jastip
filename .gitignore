@@ -10,6 +10,10 @@
 /storage/app/private/
 /.fim
 
+# Private key material (any case) - keep out of git entirely
+*.[pP][eE][mM]
+*.[pP][pP][kK]
+
 # Laravel build artifacts
 /public/hot
 /public/storage

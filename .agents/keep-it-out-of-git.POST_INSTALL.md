@@ -1,12 +1,16 @@
-# Keep It Out of Git — post-install setup (for coding agents)
+# Keepit — post-install setup (for coding agents)
 
-**Status: configured for this Laravel repo** (private path, CI path+gitleaks,
-path script, skills). Re-check after major CI/seeder changes.
+**Status: bootstrap only — not fully configured until you finish this checklist.**
 
-Upstream pack: https://github.com/Sultonisky/keep-it-out-of-git
+Installer version: **0.2.0**  
+Also see machine-readable: `.agents/keep-it-out-of-git.INSTALL.json`
 
 The installer may have skipped files because this project already had AGENTS.md,
 CI, gitleaks, or scripts. Do **not** assume every guard is active.
+
+If `gitleaks.toml`, `AGENTS.md`, or CI workflow are listed under **Skipped** or
+missing from disk, you must create/wire them for THIS repo (do not only report
+gaps — implement when the human asks to finish setup).
 
 Profile this run: **portable core**
 
@@ -16,8 +20,10 @@ Profile this run: **portable core**
 - .agents/skills/safe-demo-data/
 - .agents/skills/sensitive-path-guard/
 - .agents/skills/gitleaks-guard/
+- .agents/skills/server-credentials/
 - scripts/check-sensitive-paths.sh
 - AGENTS.md (keep-it-out-of-git block)
+- .github/copilot-instructions.md (keep-it-out-of-git block)
 - gitleaks.toml
 - .github/workflows/sensitive-data.yml
 
@@ -27,30 +33,30 @@ Profile this run: **portable core**
 
 ## Required agent tasks (adapt to THIS repo)
 
-1. **Inventory** — Confirm which of these exist and are intended:
-   - `.agents/skills/sensitive-data-git`
-   - `.agents/skills/safe-demo-data`
-   - `.agents/skills/sensitive-path-guard`
-   - `.agents/skills/gitleaks-guard`
-   - `scripts/check-sensitive-paths.sh`
-   - `gitleaks.toml`
-   - `.github/workflows/sensitive-data.yml` and/or steps inside existing CI
-   - Keep It Out of Git block in `AGENTS.md`
-2. **Private storage** — Set the real gitignored path for this stack in `AGENTS.md`
-   (Laravel `storage/app/private/`, Nest `storage/private/`, etc.).
-3. **Path script** — Adjust allow/block regexes to this tree; run
-   `bash scripts/check-sensitive-paths.sh` (Git Bash/WSL on Windows).
-4. **Gitleaks** — If `gitleaks.toml` is missing, add it from the skill templates.
-   If the project already has secret scanning, integrate rather than duplicate blindly.
-5. **CI** — Prefer wiring path check + gitleaks into the project's **existing**
-   workflow if one exists; the starter `sensitive-data.yml` is optional/additive
-   and must not silently replace `ci-cd.yml` / `tests.yml`.
-6. **Safe demo data** — Review seeders/factories: fictional identities, refuse
-   production, secrets from env. Init does **not** rewrite application seeders.
-7. **Commit** — `git add` the bootstrap files the human wants to keep; open a PR
-   if the default branch is protected.
-8. **Ask before destructive merges** — Do not `--force` overwrite human-tuned
-   AGENTS/CI/gitleaks without confirmation.
+1. **Verify install freshness** — Read INSTALL.json. If `packVersion` is older than
+   upstream or written[] lacks gitleaks/AGENTS/CI while profile is portable core,
+   ask human to re-run:
+   `npx --yes github:Sultonisky/keepit@main init --force`
+2. **Inventory** — Confirm which guards exist on disk (not from memory/prior chats).
+3. **Private storage** — Set the real gitignored path in `AGENTS.md`.
+4. **Path script** — Adapt regexes; run `bash scripts/check-sensitive-paths.sh`
+   (Git Bash/WSL on Windows PowerShell).
+5. **Gitleaks** — Ensure `gitleaks.toml` exists; integrate with existing scanners.
+6. **CI** — If `ci-cd.yml` / `tests.yml` already exist, **add steps there** (or
+   keep additive `sensitive-data.yml`). Do not claim CI is missing without checking
+   both the new workflow and existing pipelines.
+7. **Safe demo data** — Fix seeders/factories and any committed source that
+   supplies DB identities (fictional, refuse production, env passwords +
+   env/private-storage for DB-bound emails/names — no hardcoded ops identities).
+   Init never rewrites app seeders.
+8. **Copilot** — Follow `.github/copilot-instructions.md` Keepit block.
+9. **User-private keys** — Never hunt/open/print SSH/VPS/deploy keys (`id_ed25519`,
+   `.pub`, `.ssh/`, `*.ppk`, `*.pem`) or live `.env` / cloud creds. Keep
+   PPK/PEM outside the repo; skip contents and use Actions secret names only.
+10. **Server credentials** — Read `.agents/skills/server-credentials/SKILL.md`;
+    never hardcode access secrets in app/deploy files, CI, containers, or docs.
+    Reference approved secret names and avoid echo/CLI exposure.
+11. **Commit** — `git add` + PR; ask before force-overwriting tuned files.
 
 ## Skills to read
 
@@ -58,5 +64,6 @@ Profile this run: **portable core**
 - `.agents/skills/safe-demo-data/SKILL.md`
 - `.agents/skills/sensitive-path-guard/SKILL.md`
 - `.agents/skills/gitleaks-guard/SKILL.md`
+- `.agents/skills/server-credentials/SKILL.md`
 
-Pack upstream: https://github.com/Sultonisky/keep-it-out-of-git
+Pack upstream: https://github.com/Sultonisky/keepit

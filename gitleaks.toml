@@ -18,7 +18,6 @@ id = "private-key"
   description = "The PEM label is source code that serializes an EC key; it is not key material."
   condition = "AND"
   regexTarget = "match"
-  commits = ["3e9fbbcbf9023f6fabeb1226f3307d0ddb390c41"]
   paths = ['''^app/Services/WebPushService\.php$''']
   regexes = ['''-----BEGIN EC PRIVATE KEY-----''']
 
@@ -29,10 +28,15 @@ id = "generic-api-key"
   description = "Public RFC 8291 Appendix A test-vector values in the Web Push crypto test."
   condition = "AND"
   regexTarget = "secret"
-  commits = ["3e9fbbcbf9023f6fabeb1226f3307d0ddb390c41"]
   paths = ['''^tests/Feature/WebPushTest\.php$''']
   regexes = [
     '''yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw''',
     '''BTBZMqHH6r4Tts7J_aSIgg''',
     '''Snr3JMxaHVDXHWJn5wdC52WjpCtd2EIEGBykDcZW32k''',
   ]
+
+[[rules]]
+id = "putty-private-key"
+description = "PuTTY private key material"
+regex = '''PuTTY-User-Key-File-[0-9]+:'''
+keywords = ["PuTTY-User-Key-File-"]
