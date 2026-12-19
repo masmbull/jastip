@@ -181,7 +181,7 @@ class InvoiceController extends Controller
             fputcsv($out, ['No Pesanan', 'Tanggal', 'Customer', 'WhatsApp', 'Alamat', 'Barang', 'Qty', 'Subtotal', 'Ongkir', 'Fee Jastip', 'Deposit', 'Pelunasan', 'Grand Total', 'Sisa', 'Status Bayar', 'Status Pesanan']);
             foreach ($rows as $order) {
                 $paid = (int) $order->down_payment + (int) $order->payments_sum;
-                $items = $order->items->map(fn ($i) => $i->product_name.' x'.$i->quantity.' @ '.format_price($i->product_price))->implode('; ');
+                $items = $order->items->map(fn ($i) => trim(($i->product_brand ?? '').' '.$i->product_name).' x'.$i->quantity.' @ '.format_price($i->product_price))->implode('; ');
                 fputcsv($out, [
                     '#'.$order->no,
                     $order->created_at->timezone('Asia/Jakarta')->format('Y-m-d H:i'),
@@ -421,7 +421,12 @@ class InvoiceController extends Controller
                 $qty = (int) $i->quantity;
                 $unitFee = (int) $i->fee;
                 $name = (string) $i->product_name;
-                $brand = trim((string) ($i->product?->brand ?? ''));
+                // Brand snapshot dari item diutamakan; produk tertaut jadi
+                // cadangan untuk item lama yang belum punya kolom brand.
+                $brand = trim((string) ($i->product_brand ?? ''));
+                if ($brand === '') {
+                    $brand = trim((string) ($i->product?->brand ?? ''));
+                }
 
                 // Brand selalu tampil lebih dulu di invoice. Produk lama
                 // sering sudah menyimpan brand di dalam nama, jadi hanya

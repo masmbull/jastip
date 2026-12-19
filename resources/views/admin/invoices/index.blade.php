@@ -164,7 +164,7 @@
                             </td>
                             <td class="px-4 py-3 text-xs font-medium max-w-[220px]">
                                 @foreach($invoice->items->take(2) as $it)
-                                    <span class="block truncate">{{ $it->product_name }} <span class="num">x{{ $it->quantity }}</span></span>
+                                    <span class="block truncate">{{ trim(($it->product_brand ?? '').' '.$it->product_name) }} <span class="num">x{{ $it->quantity }}</span></span>
                                 @endforeach
                                 @if($invoice->items->count() > 2)
                                     <span class="font-bold text-[#334155]">+{{ $invoice->items->count() - 2 }} lagi</span>

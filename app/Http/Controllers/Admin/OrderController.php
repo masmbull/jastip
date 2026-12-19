@@ -76,6 +76,7 @@ class OrderController extends Controller
 
         $items = collect($request->validated('items'))->map(fn ($item) => [
             'product_name' => $item['product_name'],
+            'product_brand' => trim((string) ($item['product_brand'] ?? '')) ?: null,
             'unit' => ($item['unit'] ?? null) ?: 'pcs',
             'quantity' => (int) $item['quantity'],
             'status' => $item['status'] ?? OrderItem::STATUS_READY,
@@ -148,7 +149,7 @@ class OrderController extends Controller
                     'subtotal' => $item['subtotal'],
                 ];
 
-                foreach (['unit', 'status', 'deposit', 'fee'] as $column) {
+                foreach (['product_brand', 'unit', 'status', 'deposit', 'fee'] as $column) {
                     if (Schema::hasColumn('order_items', $column)) {
                         $itemAttributes[$column] = $item[$column];
                     }
@@ -225,6 +226,7 @@ class OrderController extends Controller
             'down_payment' => $order->down_payment,
             'items' => $order->items->map(fn ($item) => [
                 'product_name' => $item->product_name,
+                'product_brand' => $item->product_brand,
                 'unit' => $item->unit,
                 'status' => $item->status,
                 'quantity' => $item->quantity,
@@ -249,6 +251,7 @@ class OrderController extends Controller
 
         $items = collect($request->validated('items'))->map(fn ($item) => [
             'product_name' => $item['product_name'],
+            'product_brand' => trim((string) ($item['product_brand'] ?? '')) ?: null,
             'unit' => ($item['unit'] ?? null) ?: 'pcs',
             'quantity' => (int) $item['quantity'],
             'status' => $item['status'] ?? OrderItem::STATUS_READY,
