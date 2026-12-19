@@ -125,6 +125,24 @@ class Product extends Model
     }
 
     /**
+     * Nama produk siap tampil: brand di depan, lalu nama produk.
+     *
+     * Brand tidak ditempel dua kali kalau nama produknya sudah diawali
+     * brand (banyak produk lama menyimpan brand di dalam name).
+     */
+    public function displayName(): string
+    {
+        $name = trim((string) $this->name);
+        $brand = trim((string) $this->brand);
+
+        if ($brand === '' || str_starts_with(mb_strtolower($name), mb_strtolower($brand))) {
+            return $name;
+        }
+
+        return $brand.' '.$name;
+    }
+
+    /**
      * Biaya / fee layanan produk ini.
      * Ditampilkan di admin panel dan dipakai saat checkout.
      */

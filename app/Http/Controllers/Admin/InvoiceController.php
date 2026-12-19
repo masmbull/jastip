@@ -325,7 +325,7 @@ class InvoiceController extends Controller
      */
     public function docFromOrder(Order $order): array
     {
-        $order->loadMissing(['items', 'payments']);
+        $order->loadMissing(['items.product', 'payments']);
 
         $itemDeposit = (int) $order->items
             ->sum(fn ($item) => (int) $item->deposit * (int) $item->quantity);
@@ -386,9 +386,14 @@ class InvoiceController extends Controller
             ? 'Pembayaran diterima. Terima kasih'.($paidAt ? ', '.$paidAt->format('d M Y, H:i').' WIB' : '').'.'
             : 'Silakan transfer, lalu kirim bukti via WhatsApp'.($storeWa ? ' ('.$storeWa.')' : '').' dengan menyebut nomor invoice #'.$order->no.'.';
 
+        $qrisImage = qris_url();
+        if ($qrisImage !== null) {
+            $qrisImage = $this->invoiceMedia(setting('qris_image')) ?: $qrisImage;
+        }
+
         return [
             'brand' => setting('brand_name', 'NITIP DI END'),
-            'logo' => media_url(setting('brand_logo')),
+            'logo' => $this->invoiceMedia(setting('brand_logo')),
             'owner' => setting('brand_owner'),
             'store_wa' => phone_display($storeWa),
             'title' => $paid > 0 && ! $order->is_paid ? 'TAGIHAN' : 'INVOICE',
@@ -415,6 +420,15 @@ class InvoiceController extends Controller
             'items' => $order->items->map(function ($i) use ($showFee) {
                 $qty = (int) $i->quantity;
                 $unitFee = (int) $i->fee;
+                $name = (string) $i->product_name;
+                $brand = trim((string) ($i->product?->brand ?? ''));
+
+                // Brand selalu tampil lebih dulu di invoice. Produk lama
+                // sering sudah menyimpan brand di dalam nama, jadi hanya
+                // ditempel kalau namanya belum diawali brand.
+                if ($brand !== '' && ! str_starts_with(mb_strtolower($name), mb_strtolower($brand))) {
+                    $name = $brand.' '.$name;
+                }
 
                 // Kalau fee disembunyikan (show_fee=false), fee per unit sudah
                 // ditambahkan ke harga dan subtotal per baris supaya angka di
@@ -422,7 +436,7 @@ class InvoiceController extends Controller
                 $priceDisplay = (int) $i->product_price + ($showFee ? 0 : $unitFee);
 
                 return [
-                    'name' => $i->product_name,
+                    'name' => $name,
                     'unit' => $i->unit,
                     'qty' => $i->quantity,
                     'price' => format_price($priceDisplay),
@@ -441,13 +455,25 @@ class InvoiceController extends Controller
             'payment_text' => $payment,
             // QRIS hanya untuk nominal <= batas; di atasnya rekening saja.
             'qris' => qris_allowed_for((int) $order->total)
-                ? ['image' => qris_url(), 'merchant' => setting('qris_merchant_name')]
+                ? ['image' => $qrisImage, 'merchant' => setting('qris_merchant_name')]
                 : null,
             'bank' => ['lines' => bank_account_lines(), 'accounts' => config('invoice.accounts', []), 'text' => bank_account_text()],
             'paid' => (bool) $order->is_paid,
             'paid_at' => $paidAt ? $paidAt->format('d M Y, H:i').' WIB' : null,
             'footer' => 'Terima kasih telah menitip di '.setting('brand_name', 'NITIP DI END').'.',
         ];
+    }
+
+    /**
+     * Gambar invoice sebagai data URI bila memungkinkan.
+     *
+     * Chrome headless merender dari file HTML sementara; URL publik yang
+     * tidak bisa dijangkau server akan menggantung dan membuat pengiriman
+     * invoice lama. Data URI membuat render tidak butuh request HTTP.
+     */
+    private function invoiceMedia(?string $path): ?string
+    {
+        return media_data_uri($path) ?: media_url($path);
     }
 
     /**
@@ -482,9 +508,14 @@ class InvoiceController extends Controller
         $ongkir = 30000;
         $fee = 320000;
 
+        $qrisImage = qris_url();
+        if ($qrisImage !== null) {
+            $qrisImage = $this->invoiceMedia(setting('qris_image')) ?: $qrisImage;
+        }
+
         return [
             'brand' => setting('brand_name', 'JASTIP IMOBY BANDUNG BY DANESHA'),
-            'logo' => media_url(setting('brand_logo')),
+            'logo' => $this->invoiceMedia(setting('brand_logo')),
             'owner' => setting('brand_owner'),
             'store_wa' => setting('whatsapp'),
             'title' => 'INVOICE',
@@ -519,7 +550,7 @@ class InvoiceController extends Controller
             'left' => null,
             'payment_text' => 'Silakan transfer, lalu kirim bukti via WhatsApp dengan menyebut nomor invoice #INV-SAMPLE-2026.',
             'qris' => qris_allowed_for($subtotal + $ongkir + $fee)
-                ? ['image' => qris_url(), 'merchant' => setting('qris_merchant_name')]
+                ? ['image' => $qrisImage, 'merchant' => setting('qris_merchant_name')]
                 : null,
             'bank' => ['lines' => bank_account_lines(), 'accounts' => config('invoice.accounts', []), 'text' => bank_account_text()],
             'footer' => 'Terima kasih telah berbelanja jastip bersama Jastip Imoby By Damesha.',

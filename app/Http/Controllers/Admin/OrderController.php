@@ -373,10 +373,22 @@ class OrderController extends Controller
         }
 
         $rows = Product::query()
-            ->where('name', 'like', "%{$term}%")
+            ->where(fn ($query) => $query
+                ->where('name', 'like', "%{$term}%")
+                ->orWhere('brand', 'like', "%{$term}%"))
             ->orderBy('name')
             ->limit(8)
-            ->get(['id', 'name', 'price', 'unit', 'weight']);
+            ->get(['id', 'name', 'brand', 'price', 'unit', 'weight'])
+            ->map(fn (Product $product) => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'brand' => $product->brand,
+                // Brand di depan, tanpa dobel kalau name sudah memuat brand.
+                'display_name' => $product->displayName(),
+                'price' => $product->price,
+                'unit' => $product->unit,
+                'weight' => $product->weight,
+            ]);
 
         return response()->json($rows);
     }

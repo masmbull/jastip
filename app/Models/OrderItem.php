@@ -48,6 +48,11 @@ class OrderItem extends Model
         return $this->belongsTo(Order::class);
     }
 
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
     public function getFormattedPriceAttribute(): string
     {
         return 'Rp '.number_format($this->product_price, 0, ',', '.');

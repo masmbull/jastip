@@ -39,6 +39,59 @@ if (! function_exists('media_url')) {
     }
 }
 
+if (! function_exists('media_data_uri')) {
+    /**
+     * Versi data URI dari file media lokal di disk `public`.
+     *
+     * Invoice dirender Chrome headless dari file HTML sementara. Gambar yang
+     * masih berupa URL harus diambil lewat HTTP lagi; kalau server tidak bisa
+     * menjangkau URL publiknya sendiri (atau DNS masih menunjuk server lama),
+     * request itu menggantung dan render invoice jadi lama. Menanam gambar
+     * langsung di HTML menghilangkan ketergantungan itu.
+     *
+     * File besar / bukan gambar dilewati (return null) supaya HTML tidak
+     * membengkak; pemanggil tetap bisa memakai URL aslinya.
+     */
+    function media_data_uri(?string $path, int $maxBytes = 512_000): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        $full = public_path('storage/'.ltrim($path, '/'));
+
+        if (! is_file($full) || filesize($full) > $maxBytes) {
+            return null;
+        }
+
+        $mime = function_exists('mime_content_type') ? @mime_content_type($full) : null;
+
+        // fileinfo tidak selalu terpasang; tebak dari ekstensi untuk format
+        // gambar yang dipakai invoice.
+        if (! is_string($mime) || ! str_starts_with($mime, 'image/')) {
+            $mime = match (strtolower(pathinfo($full, PATHINFO_EXTENSION))) {
+                'png' => 'image/png',
+                'jpg', 'jpeg' => 'image/jpeg',
+                'gif' => 'image/gif',
+                'webp' => 'image/webp',
+                'svg' => 'image/svg+xml',
+                default => null,
+            };
+        }
+
+        if ($mime === null) {
+            return null;
+        }
+
+        $contents = @file_get_contents($full);
+        if ($contents === false) {
+            return null;
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($contents);
+    }
+}
+
 if (! function_exists('qris_enabled')) {
     /**
      * Status saklar QRIS di Pengaturan -> Pembayaran QRIS.

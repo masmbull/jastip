@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -235,6 +236,35 @@ class InvoiceTemplateTest extends TestCase
         $res->assertSee('Kaos Oversized');
         $res->assertSee('pcs');
         $res->assertSee('Rp 250.000');
+    }
+
+    public function test_product_table_shows_brand_before_product_name(): void
+    {
+        $product = Product::whereNotNull('brand')->firstOrFail();
+        $order = $this->makeOrder();
+        $this->addItem($order, [
+            'product_id' => $product->id,
+            'product_name' => 'Cushion Shade Vanilla',
+        ]);
+
+        $this->invoiceHtml($order)
+            ->assertOk()
+            ->assertSee($product->brand.' Cushion Shade Vanilla');
+    }
+
+    public function test_product_table_does_not_duplicate_brand_already_in_name(): void
+    {
+        $product = Product::whereNotNull('brand')->firstOrFail();
+        $order = $this->makeOrder();
+        $this->addItem($order, [
+            'product_id' => $product->id,
+            'product_name' => $product->brand.' Cushion Shade Vanilla',
+        ]);
+
+        $this->invoiceHtml($order)
+            ->assertOk()
+            ->assertSee($product->brand.' Cushion Shade Vanilla')
+            ->assertDontSee($product->brand.' '.$product->brand);
     }
 
     public function test_product_table_shows_multiple_items(): void
@@ -490,9 +520,12 @@ class InvoiceTemplateTest extends TestCase
 
         $order = $this->makeOrder(['total' => 50_000]);
 
+        // Gambar artwork di-inline sebagai data URI (bukan URL) supaya
+        // Chrome headless tidak perlu request HTTP saat render invoice.
         $this->invoiceHtml($order)
             ->assertOk()
-            ->assertSee('/storage/settings/invoice-qris.png');
+            ->assertSee('class="qris-invoice-image"', false)
+            ->assertSee('alt="QRIS', false);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
