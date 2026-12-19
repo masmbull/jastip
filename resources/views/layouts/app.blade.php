@@ -66,9 +66,6 @@
         {{-- FOOTER --}}
         <x-footer />
 
-        {{-- WHATSAPP FLOATING BUTTON --}}
-        <x-whatsapp-floating-button />
-
         {{-- Toast + Confirm --}}
         <x-toast />
         <x-confirm-modal />
