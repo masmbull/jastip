@@ -23,9 +23,10 @@
                     <!-- WhatsApp -->
                     <div>
                         <label for="co-wa" class="block text-sm font-medium text-[#1E293B] dark:text-[#f1f5f9] mb-2">Nomor WhatsApp *</label>
-                        <input type="text" id="co-wa" name="whatsapp" value="{{ old('whatsapp') }}" required autocomplete="tel"
+                        <input type="tel" inputmode="tel" id="co-wa" name="whatsapp" value="{{ old('whatsapp') }}" required autocomplete="tel"
                             placeholder="081234567890"
                             class="nb-input w-full @error('whatsapp') border-red-500 @enderror">
+                        <p class="text-xs text-[#64748B] dark:text-[#cbd5e1] mt-1">Nomor WhatsApp aktif milik kamu sendiri. Nomor palsu atau nomor toko akan ditolak.</p>
                         @error('whatsapp') <p class="text-xs md:text-sm text-red-500 mt-1">{{ $message }}</p> @enderror
                     </div>
 
