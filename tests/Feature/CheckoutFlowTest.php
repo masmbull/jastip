@@ -52,7 +52,7 @@ class CheckoutFlowTest extends TestCase
 
         $this->post(route('checkout.store'), [
             'name' => 'Smoke Tester',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'address' => 'Jl. Testing No. 1, Bandung',
             'notes' => 'Titip 2 ya',
             'city' => 'Jakarta',
@@ -61,6 +61,8 @@ class CheckoutFlowTest extends TestCase
 
         $order = Order::latest('id')->firstOrFail();
         $this->assertSame(Order::STATUS_AWAITING_PAYMENT, $order->status);
+        // Nomor disimpan dalam bentuk internasional, bukan input mentah.
+        $this->assertSame('6281375829461', $order->customer_whatsapp);
         $this->assertSame($product->price * 2, $order->subtotal);
         $this->assertSame($feeTotal, $order->fee);
         $this->assertSame($order->subtotal + $order->shipping_cost + $order->fee, $order->total);
@@ -73,7 +75,7 @@ class CheckoutFlowTest extends TestCase
             ->assertOk()
             ->assertSee($order->order_number, false)
             ->assertSee('wa.me/'.wa_phone((string) Setting::where('key', 'whatsapp')->value('value')), false)
-            ->assertDontSee('wa.me/'.wa_phone('08123456789'), false);
+            ->assertDontSee('wa.me/'.wa_phone('081375829461'), false);
 
         // Admin area is guarded (log out the customer first — a logged-in
         // non-admin now hits 403, not the login redirect).
@@ -103,6 +105,43 @@ class CheckoutFlowTest extends TestCase
         $this->get(route('admin.orders.show', $order))->assertOk()->assertSee('Diproses', false);
     }
 
+    public function test_checkout_rejects_fake_name_and_whatsapp(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $this->actingAs($customer);
+
+        $product = Product::firstOrFail();
+        $product->update(['stock' => 10, 'reserved' => 0, 'setbiaya_fee' => 0]);
+        $this->postJson(route('cart.add', ['product' => $product->id]), ['quantity' => 1])->assertOk();
+
+        $base = [
+            'address' => 'Jl. Validasi No. 1, Bandung',
+            'city' => 'Jakarta',
+            'courier' => 'jne',
+        ];
+        $ordersBefore = Order::count();
+
+        // Nomor berurutan / asal-asalan ditolak.
+        $this->post(route('checkout.store'), $base + [
+            'name' => 'Budi Santoso',
+            'whatsapp' => '08123456789',
+        ])->assertSessionHasErrors('whatsapp');
+
+        // Nama contoh ditolak.
+        $this->post(route('checkout.store'), $base + [
+            'name' => 'Test',
+            'whatsapp' => '081375829461',
+        ])->assertSessionHasErrors('name');
+
+        // Nomor toko sendiri bukan nomor pelanggan.
+        $this->post(route('checkout.store'), $base + [
+            'name' => 'Budi Santoso',
+            'whatsapp' => (string) Setting::where('key', 'whatsapp')->value('value'),
+        ])->assertSessionHasErrors('whatsapp');
+
+        $this->assertSame($ordersBefore, Order::count());
+    }
+
     public function test_checkout_applies_valid_coupon_and_rejects_invalid(): void
     {
         $customer = User::factory()->create(['role' => 'customer']);
@@ -129,7 +168,7 @@ class CheckoutFlowTest extends TestCase
         // Invalid code bounces back with an error, no order created.
         $this->post(route('checkout.store'), [
             'name' => 'Kupon Tester',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'address' => 'Jl. Kupon No. 1, Bandung',
             'city' => 'Jakarta',
             'courier' => 'jne',
@@ -140,7 +179,7 @@ class CheckoutFlowTest extends TestCase
         // Valid code discounts 10% and bumps usage_count.
         $this->post(route('checkout.store'), [
             'name' => 'Kupon Tester',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'address' => 'Jl. Kupon No. 1, Bandung',
             'city' => 'Jakarta',
             'courier' => 'jne',
@@ -167,7 +206,7 @@ class CheckoutFlowTest extends TestCase
 
         $this->post(route('checkout.store'), [
             'name' => 'Stok Tester',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'address' => 'Jl. Stok No. 1, Bandung',
             'city' => 'Jakarta',
             'courier' => 'jne',
@@ -213,7 +252,7 @@ class CheckoutFlowTest extends TestCase
         $ordersBefore = Order::count();
         $this->post(route('checkout.store'), [
             'name' => 'Stok Kurang',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'address' => 'Jl. Stok No. 2, Bandung',
             'city' => 'Jakarta',
             'courier' => 'jne',
@@ -237,7 +276,7 @@ class CheckoutFlowTest extends TestCase
 
         $this->post(route('checkout.store'), [
             'name' => 'Email Tester',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'email' => 'tester@example.com',
             'address' => 'Jl. Email No. 1, Bandung',
             'city' => 'Jakarta',
@@ -265,7 +304,7 @@ class CheckoutFlowTest extends TestCase
         // Field email kosong => pakai email akun yang login.
         $this->post(route('checkout.store'), [
             'name' => 'No Email',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'address' => 'Jl. Kosong No. 1, Bandung',
             'city' => 'Jakarta',
             'courier' => 'jne',
@@ -288,7 +327,7 @@ class CheckoutFlowTest extends TestCase
 
         $this->post(route('checkout.store'), [
             'name' => 'Berat Tester',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'address' => 'Jl. Berat No. 1, Bandung',
             'city' => 'Jakarta',
             'courier' => 'jne',
@@ -314,7 +353,7 @@ class CheckoutFlowTest extends TestCase
         $this->postJson(route('cart.add', ['product' => $product->id]), ['quantity' => 1])->assertOk();
         $this->post(route('checkout.store'), [
             'name' => 'Shipped Tester',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'email' => 'shipped@example.com',
             'address' => 'Jl. Kirim No. 1, Bandung',
             'city' => 'Jakarta',
@@ -349,7 +388,7 @@ class CheckoutFlowTest extends TestCase
 
         $this->post(route('checkout.store'), [
             'name' => 'Rate Tester',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'address' => 'Jl. Tarif No. 1, Bandung',
             'city' => 'Jakarta',
             'courier' => 'jne',
@@ -379,7 +418,7 @@ class CheckoutFlowTest extends TestCase
 
         $this->post(route('checkout.store'), [
             'name' => 'Disabled Tester',
-            'whatsapp' => '08123456789',
+            'whatsapp' => '081375829461',
             'address' => 'Jl. Mati No. 1, Bandung',
             'city' => 'Jakarta',
             'courier' => 'jne',

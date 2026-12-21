@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Announcement;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Support\Facades\Cache;
@@ -51,6 +52,13 @@ class HomeController extends Controller
                 ->get();
         });
 
-        return view('frontend.home', compact('featuredProducts', 'categories', 'popularProducts', 'viralProducts'));
+        // Pengumuman sengaja tidak di-cache: admin harus langsung melihat
+        // hasil announce-nya di homepage tanpa menunggu cache 1 jam.
+        $announcements = Announcement::live()
+            ->orderByDesc('id')
+            ->take(3)
+            ->get();
+
+        return view('frontend.home', compact('featuredProducts', 'categories', 'popularProducts', 'viralProducts', 'announcements'));
     }
 }

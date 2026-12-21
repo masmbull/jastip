@@ -47,6 +47,27 @@
                 </a>
                 @endif
             @endif
+            @if(!empty($bankAccounts))
+                <div class="border-t border-[#E2E8F0] dark:border-[#404854] pt-4 space-y-2">
+                    <h2 class="text-xl md:text-2xl font-bold text-[#1E293B] dark:text-[#f1f5f9]">Transfer Rekening</h2>
+                    <p class="text-sm text-[#64748B] dark:text-[#cbd5e1]">Bisa juga transfer ke salah satu rekening berikut.</p>
+
+                    @foreach($bankAccounts as $account)
+                        <div class="flex items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] dark:border-[#404854] bg-[#F8FAFC] dark:bg-[#1a1c22] px-3 py-2.5">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-black uppercase tracking-wide text-[#64748B] dark:text-[#cbd5e1]">{{ $account['bank'] }}</p>
+                                <p class="font-mono text-sm md:text-base font-bold text-[#1E293B] dark:text-[#f1f5f9] num">{{ $account['number'] }}</p>
+                                <p class="text-xs text-[#64748B] dark:text-[#cbd5e1]">a/n {{ $account['name'] }}</p>
+                            </div>
+                            <button type="button" onclick="copyAccount('{{ $account['number'] }}')"
+                                    class="shrink-0 min-h-[40px] px-3 rounded-lg border-2 border-[#141414] dark:border-[#FAF6EF] bg-white dark:bg-[#262626] text-xs font-black">
+                                Salin
+                            </button>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
             <!-- Amount -->
             <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-lg p-3 md:p-4 transition-colors">
                 <p class="text-xs md:text-sm text-[#64748B] dark:text-[#cbd5e1] mb-1">Total yang harus dibayar</p>
@@ -127,6 +148,26 @@
                     </div>
                 </div>
 
+                {{-- Konfirmasi ke admin: tanpa gateway WhatsApp, pesan dikirim
+                     dari WhatsApp pelanggan sendiri lewat link ini. --}}
+                <div id="adminWaBox" class="hidden p-3 md:p-4 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-lg space-y-2">
+                    <p class="text-sm font-bold text-green-800 dark:text-green-300">Kabari admin lewat WhatsApp</p>
+                    <p class="text-xs text-green-700 dark:text-green-400">Kirim rincian pembayaranmu supaya pesanan langsung dicek.</p>
+                    <a id="adminWaLink" href="#" target="_blank" rel="noopener noreferrer"
+                       class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-bold text-sm">
+                        <x-icon name="chat" class="w-4 h-4" />
+                        Kirim Konfirmasi ke Admin
+                    </a>
+                </div>
+
+                @if($adminWhatsappUrl)
+                    <a href="{{ $adminWhatsappUrl }}" target="_blank" rel="noopener noreferrer"
+                       class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 border-2 border-green-600 text-green-700 dark:text-green-400 rounded-lg font-bold text-sm hover:bg-green-50 dark:hover:bg-green-500/10">
+                        <x-icon name="chat" class="w-4 h-4" />
+                        Sudah Bayar? Konfirmasi via WhatsApp
+                    </a>
+                @endif
+
                 <!-- Submit Button -->
                 <button id="uploadBtn" onclick="uploadProof()"
                         class="w-full min-h-[44px] px-3 md:px-4 py-2 md:py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-orange-300">
@@ -156,6 +197,16 @@
 <script>
     const expiresAt = new Date('{{ $expiresAt->toIso8601String() }}');
     let selectedFile = null;
+
+    function copyAccount(number) {
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(number)
+                .then(() => window.toast('Nomor rekening disalin.', 'success'))
+                .catch(() => window.toast('Gagal menyalin. Salin manual: ' + number, 'error'));
+        } else {
+            window.toast('Salin manual: ' + number, 'info');
+        }
+    }
 
     // Countdown Timer
     function updateCountdown() {
@@ -221,6 +272,16 @@
                 selectedFile = null;
                 document.getElementById('proofInput').value = '';
                 document.getElementById('uploadBtn').textContent = 'Upload Bukti Pembayaran';
+
+                // Buka WhatsApp admin otomatis; kalau browser memblokir
+                // popup, tombol di kotak hijau tetap bisa diklik manual.
+                if (data.admin_whatsapp_url) {
+                    const box = document.getElementById('adminWaBox');
+                    const link = document.getElementById('adminWaLink');
+                    link.href = data.admin_whatsapp_url;
+                    box.classList.remove('hidden');
+                    window.open(data.admin_whatsapp_url, '_blank', 'noopener');
+                }
             } else {
                 window.toast('Error: ' + data.message, 'error');
                 document.getElementById('uploadBtn').disabled = false;

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AddressController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\CouponController;
@@ -296,6 +297,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/kupon/{coupon}/edit', [CouponController::class, 'edit'])->name('coupons.edit');
         Route::put('/kupon/{coupon}', [CouponController::class, 'update'])->name('coupons.update');
         Route::delete('/kupon/{coupon}', [CouponController::class, 'destroy'])->name('coupons.destroy');
+
+        // Pengumuman & Event (tampil di homepage storefront)
+        Route::get('/pengumuman', [AnnouncementController::class, 'index'])->name('announcements.index');
+        Route::get('/pengumuman/create', [AnnouncementController::class, 'create'])->name('announcements.create');
+        Route::post('/pengumuman', [AnnouncementController::class, 'store'])->name('announcements.store');
+        Route::get('/pengumuman/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('announcements.edit');
+        Route::put('/pengumuman/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+        Route::delete('/pengumuman/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
         // Users Management
         Route::get('/user', [UserController::class, 'index'])->name('users.index');

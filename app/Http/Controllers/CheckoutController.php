@@ -115,15 +115,20 @@ class CheckoutController extends Controller
         $total = max(0, $subtotal + $shippingCost + $fee - $discount);
         $ownerName = setting('brand_owner', 'Nabila Adriyana');
 
+        // Simpan bentuk yang sudah rapi & ternormalisasi, bukan input mentah:
+        // nama dirapikan spasinya, WhatsApp jadi 62xxxxxxxx.
+        $customerName = trim((string) preg_replace('/\s+/', ' ', (string) $request->input('name')));
+        $customerWhatsapp = wa_phone((string) $request->input('whatsapp'));
+
         try {
-            $order = DB::transaction(function () use ($request, $cartItems, $subtotal, $shippingCost, $fee, $total, $coupon, $discount, $shippingMethod) {
+            $order = DB::transaction(function () use ($request, $cartItems, $subtotal, $shippingCost, $fee, $total, $coupon, $discount, $shippingMethod, $customerName, $customerWhatsapp) {
                 $orderNumber = Order::generateOrderNumber();
 
                 $order = Order::create([
                     'order_number' => $orderNumber,
                     'user_id' => $request->user()?->id,
-                    'customer_name' => $request->input('name'),
-                    'customer_whatsapp' => $request->input('whatsapp'),
+                    'customer_name' => $customerName,
+                    'customer_whatsapp' => $customerWhatsapp,
                     'customer_email' => $request->input('email') ?: $request->user()?->email,
                     'customer_address' => $request->input('address'),
                     'customer_notes' => $request->input('notes'),
@@ -173,8 +178,8 @@ class CheckoutController extends Controller
 
         // Generate WhatsApp URL
         $orderData = [
-            'name' => $request->input('name'),
-            'whatsapp' => $request->input('whatsapp'),
+            'name' => $customerName,
+            'whatsapp' => $customerWhatsapp,
             'address' => $request->input('address'),
             'notes' => $request->input('notes'),
             'shipping_method' => $shippingMethod,
