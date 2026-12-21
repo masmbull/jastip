@@ -12,6 +12,39 @@
 
     <x-hero />
 
+    @if(isset($announcements) && $announcements->isNotEmpty())
+        <section class="py-8 md:py-10 reveal" aria-labelledby="announcements-title">
+            <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+                <div>
+                    <h2 id="announcements-title" class="font-display text-2xl md:text-3xl font-extrabold tracking-tight">
+                        <span class="nb-marker">Lagi Ada Apa?</span>
+                    </h2>
+                    <p class="font-medium text-[#475569] dark:text-[#D6D3D1] mt-2">Event dan pengumuman terbaru dari admin.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 nb-rainbow">
+                @foreach($announcements as $announcement)
+                    <article class="nb-card p-5 flex flex-col gap-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <x-badge tone="brand">{{ $announcement->badge ?: 'INFO' }}</x-badge>
+                            <span class="text-[11px] font-bold text-[#64748B] dark:text-[#cbd5e1]">
+                                {{ ($announcement->starts_at ?? $announcement->created_at)?->format('d M Y') }}
+                            </span>
+                        </div>
+                        <h3 class="font-display text-lg font-extrabold leading-snug">{{ $announcement->title }}</h3>
+                        <p class="text-sm font-medium text-[#475569] dark:text-[#D6D3D1] whitespace-pre-line flex-1">{{ $announcement->body }}</p>
+                        @if($announcement->link_url)
+                            <a href="{{ $announcement->link_url }}" class="nb-btn self-start px-4 py-2 text-sm bg-[#FFC800] text-[#141414]">
+                                {{ $announcement->link_label ?: 'Lihat Detail' }}
+                            </a>
+                        @endif
+                    </article>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <section class="py-10 md:py-14 reveal">
         <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
             <div>
