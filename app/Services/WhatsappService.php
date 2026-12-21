@@ -100,8 +100,7 @@ class WhatsappService
         $message .= "Pesanan {$orderNumber} sudah dikirim! 📦\n\n";
 
         if ($trackingNumber) {
-            $message .= "Nomor resi: {$trackingNumber}\n";
-            $message .= "Cek tracking: https://tracking.logistik.co.id\n\n";
+            $message .= "Nomor resi: {$trackingNumber}\n\n";
         }
 
         $message .= "Cek status pesananmu di sini:\n";

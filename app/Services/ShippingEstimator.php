@@ -101,14 +101,6 @@ class ShippingEstimator
         };
     }
 
-    public function trackingAggregator(): array
-    {
-        return config('ekspedisi.tracking_aggregator', [
-            'name' => 'CekResi',
-            'url' => 'https://cekresi.com/?noresi=%s',
-        ]);
-    }
-
     /**
      * Tebak ekspedisi dari awalan nomor resi (best-effort, hanya pola yang
      * jelas). Dipakai halaman "Lacak Resi" agar kurir terisi otomatis.
@@ -134,26 +126,26 @@ class ShippingEstimator
     }
 
     /**
-     * Link lacak resi: template resmi kalau ada, ditambah aggregator CekResi
-     * dan selalu disertai halaman resmi kurir.
+     * Link lacak resi resmi kurir (tanpa aggregator pihak ketiga).
      */
     public function trackingLinks(array $courier, ?string $awb = null): array
     {
         $links = [];
         $awb = $awb ? trim($awb) : null;
 
+        // Halaman lacak milik sendiri: untuk pesanan website ini statusnya
+        // diambil dari database, bukan aggregator pihak ketiga.
+        if ($awb) {
+            $links[] = [
+                'label' => 'Lacak di website ini',
+                'url' => route('tracking.index', ['resi' => $awb]),
+            ];
+        }
+
         if (! empty($courier['tracking_query']) && $awb) {
             $links[] = [
                 'label' => 'Lacak di situs '.$courier['name'],
                 'url' => sprintf($courier['tracking_query'], urlencode($awb)),
-            ];
-        }
-
-        if ($awb) {
-            $aggregator = $this->trackingAggregator();
-            $links[] = [
-                'label' => 'Cek resi via '.$aggregator['name'].' ('.$courier['name'].')',
-                'url' => sprintf($aggregator['url'], urlencode($awb)),
             ];
         }
 

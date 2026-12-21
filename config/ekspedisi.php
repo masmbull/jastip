@@ -97,12 +97,6 @@ return [
         'Merauke' => ['zone' => 5, 'province' => 'Papua Selatan'],
     ],
 
-    // Link cek resi alternatif yang bisa dipakai lintas kurir.
-    'tracking_aggregator' => [
-        'name' => 'CekResi',
-        'url' => 'https://cekresi.com/?noresi=%s',
-    ],
-
     // Tebak ekspedisi dari awalan nomor resi (best-effort). Dipakai halaman
     // "Lacak Resi" (PHP ShippingEstimator + JS Alpine) dari satu sumber.
     'resi_prefixes' => [
@@ -256,74 +250,4 @@ return [
         ],
     ],
 
-    // -------------------------------------------------------------------------
-    // API gratis/murah untuk ongkir & lacak resi (riset 2025–2026).
-    // Opsional: halaman /ongkir tetap jalan dengan tarif referensi di atas.
-    // -------------------------------------------------------------------------
-    'free_apis' => [
-        [
-            'name' => 'api.co.id — Cek Ongkir v2 & Cek Resi',
-            'url' => 'https://api.co.id/cek-ongkir/',
-            'kind' => 'Ongkir + Resi',
-            'free' => 'Kalkulator web gratis tanpa daftar; API Rp 5 per panggilan sukses, tanpa langganan',
-            'covers' => '10 kurir sekaligus dalam 1 request: JNE REG/YES, J&T EZ & Cargo, SiCepat Regular/BEST, SAP, Ninja, IDExpress, Lion Parcel, AnterAja, Paxel',
-            'notes' => 'Sampai level kecamatan (7.200+ kecamatan). Paling praktis untuk tarif asli lintas kurir.',
-        ],
-        [
-            'name' => 'RajaOngkir (Komerce)',
-            'url' => 'https://rajaongkir.com/dokumentasi/starter',
-            'kind' => 'Ongkir + Resi',
-            'free' => 'Tier Starter gratis — kurir & kuota harian terbatas',
-            'covers' => 'JNE, POS, TIKI (Starter); kurir lain di tier berbayar',
-            'notes' => 'Paling populer di ekosistem Laravel/PHP. Upgrade kalau butuh tarif akurat semua kurir.',
-        ],
-        [
-            'name' => 'GitHub: cakfan/ongkir-sdk',
-            'url' => 'https://github.com/cakfan/ongkir-sdk',
-            'kind' => 'SDK (Ongkir + Resi + Webhook)',
-            'free' => 'Open source MIT — gratis, bawa API key sendiri (BYOK)',
-            'covers' => 'Biteship, Komerce (RajaOngkir), Shipper dalam satu kontrak ShippingProvider',
-            'notes' => 'TypeScript (Bun/Node/Deno/Workers) — cocok kalau backend API dipisah dari Laravel.',
-        ],
-        [
-            'name' => 'GitHub: nandasafiqalfiansyah/cekresi-api',
-            'url' => 'https://github.com/nandasafiqalfiansyah/cekresi-api',
-            'kind' => 'Resi (tracking)',
-            'free' => 'Gratis, self-host / deploy sendiri',
-            'covers' => 'Multi-kurir: JNE, J&T, SiCepat, POS, AnterAja, Ninja, dll.',
-            'notes' => 'REST API siap pakai untuk fitur "Lacak Resi" di website.',
-        ],
-        [
-            'name' => 'GitHub: namdevel/cek-resi',
-            'url' => 'https://github.com/namdevel/cek-resi',
-            'kind' => 'Resi (tracking)',
-            'free' => 'Gratis, library Node.js tanpa API key',
-            'covers' => 'Puluhan kurir Indonesia dalam satu library',
-            'notes' => 'Ringan — bisa dijadikan microservice lacak resi untuk website ini.',
-        ],
-        [
-            'name' => 'GitHub: sejator/api-cekresi',
-            'url' => 'https://github.com/sejator/api-cekresi',
-            'kind' => 'Resi (tracking)',
-            'free' => 'Gratis, self-host (Node.js + headless browser)',
-            'covers' => 'Kurir besar Indonesia',
-            'notes' => 'Alternatif scraping yang kamu deploy sendiri; butuh server kecil.',
-        ],
-        [
-            'name' => 'Biteship',
-            'url' => 'https://biteship.com',
-            'kind' => 'Ongkir + Resi + Buat Resi',
-            'free' => 'Sandbox gratis untuk development; produksi bayar per pemakaian',
-            'covers' => 'Banyak kurir nasional + instant (GoSend / GrabExpress)',
-            'notes' => 'Ada mode test, jadi aman dipakai untuk development website ini.',
-        ],
-        [
-            'name' => 'GitHub: api-wilayah-indonesia',
-            'url' => 'https://github.com/cakfan/api-wilayah-indonesia',
-            'kind' => 'Data wilayah',
-            'free' => 'Gratis, open source & bisa self-host',
-            'covers' => 'Provinsi → kota/kabupaten → kecamatan → kelurahan',
-            'notes' => 'Untuk memperbaiki dropdown kota → kecamatan di halaman Cek Ongkir.',
-        ],
-    ],
 ];
