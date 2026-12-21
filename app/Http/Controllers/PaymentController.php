@@ -49,13 +49,17 @@ class PaymentController extends Controller
         $qrisImage = qris_url();
         $qrisMerchant = setting('qris_merchant_name', setting('brand_name', 'NITIP DI END'));
         $paymentTimeout = 24; // hours
+        $bankAccounts = config('invoice.accounts', []);
+        $adminWhatsappUrl = $this->adminConfirmUrl($order);
 
         return view('frontend.payment.waiting', compact(
             'order',
             'expiresAt',
             'qrisImage',
             'qrisMerchant',
-            'paymentTimeout'
+            'paymentTimeout',
+            'bankAccounts',
+            'adminWhatsappUrl'
         ));
     }
 
@@ -109,6 +113,10 @@ class PaymentController extends Controller
                 'success' => true,
                 'message' => 'Bukti pembayaran berhasil diunggah. Tunggu konfirmasi admin.',
                 'proof_id' => $proof->id,
+                // Dibuka otomatis di browser pelanggan: WhatsApp ke admin
+                // dengan rincian pesanan, supaya pembayaran tidak pernah
+                // "hilang tanpa kabar".
+                'admin_whatsapp_url' => $this->adminConfirmUrl($order),
             ]);
         } catch (\Exception $e) {
             \Log::error('Payment proof upload failed: '.$e->getMessage());
@@ -118,6 +126,28 @@ class PaymentController extends Controller
                 'message' => 'Gagal mengunggah bukti pembayaran. Silakan coba lagi.',
             ], 500);
         }
+    }
+
+    /**
+     * Link WhatsApp ke admin (nomor toko) berisi rincian pesanan.
+     * Dipakai setelah bukti pembayaran diunggah, karena tanpa gateway
+     * WhatsApp server tidak bisa mengirim pesan sendiri.
+     */
+    private function adminConfirmUrl(Order $order): ?string
+    {
+        $phone = setting('whatsapp');
+        if (! $phone) {
+            return null;
+        }
+
+        $message = "Halo Kak, saya sudah melakukan pembayaran.\n\n"
+            ."Pesanan: {$order->order_number}\n"
+            .'Total: '.format_price($order->total)."\n"
+            ."Nama: {$order->customer_name}\n"
+            ."WhatsApp: {$order->customer_whatsapp}\n\n"
+            ."Bukti pembayaran sudah saya upload di website. Mohon dicek dan dikonfirmasi ya. Terima kasih 🙏";
+
+        return whatsapp_url((string) $phone, $message);
     }
 
     /**
