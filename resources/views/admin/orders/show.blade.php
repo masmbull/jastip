@@ -221,6 +221,21 @@
         </div>
     </div>
 
+    @if($order->resi_photo_url)
+        <div class="flex items-center gap-3 mb-3 p-3 bg-white dark:bg-[#1E1E1E] border-2 border-[#141414] dark:border-[#FAF6EF] rounded-[10px]">
+            <a href="{{ $order->resi_photo_url }}" target="_blank" rel="noopener noreferrer" class="shrink-0">
+                <img src="{{ $order->resi_photo_url }}" alt="Foto resi {{ $order->order_number }}"
+                     class="w-16 h-16 object-cover rounded-[6px] border-2 border-[#141414]/20 dark:border-[#FAF6EF]/20" loading="lazy">
+            </a>
+            <div class="min-w-0">
+                <p class="text-xs font-black uppercase tracking-wide text-[#475569] dark:text-[#cbd5e1]">Foto resi / bukti drop-off</p>
+                @if($order->resi)<p class="font-mono text-sm font-bold num">{{ $order->resi }}</p>@endif
+                <a href="{{ $order->resi_photo_url }}" target="_blank" rel="noopener noreferrer"
+                   class="text-xs font-bold underline underline-offset-2">Buka foto</a>
+            </div>
+        </div>
+    @endif
+
     <div class="flex flex-wrap gap-2.5">
         @if($order->status === 'pending' || $order->status === 'awaiting_payment')
             <form method="POST" action="{{ route('admin.orders.status', $order->id) }}">

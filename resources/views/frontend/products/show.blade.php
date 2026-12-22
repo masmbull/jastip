@@ -147,7 +147,6 @@
                 <div class="mt-3 bg-[#F1F5F9] dark:bg-[#2e323b] rounded-lg p-4 text-sm text-[#64748B] dark:text-[#cbd5e1] space-y-1.5">
                     <p class="flex items-center gap-2"><x-icon name="truck" class="w-4 h-4 text-orange-500 dark:text-orange-400 shrink-0" /> Ongkir: <span class="font-semibold text-[#1E293B] dark:text-[#f1f5f9] num">{{ $shippingCost > 0 ? 'Rp ' . number_format($shippingCost, 0, ',', '.') : 'Gratis' }}</span> sesuai kota tujuan, dihitung saat checkout.</p>
                     <p class="flex items-center gap-2"><x-icon name="cube" class="w-4 h-4 text-orange-500 dark:text-orange-400 shrink-0" /> Estimasi cepat: <a href="{{ route('shipping.index', ['weight' => 1]) }}" class="text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 font-semibold">cek ongkir ke kotamu</a> (15 ekspedisi).</p>
-                    <p class="flex items-center gap-2"><x-icon name="gift" class="w-4 h-4 text-orange-500 dark:text-orange-400 shrink-0" /> Gratis ongkir untuk titipan di atas Rp150.000.</p>
                     @if($minOrder > 0)
                         <p class="flex items-center gap-2"><x-icon name="cart" class="w-4 h-4 text-orange-500 dark:text-orange-400 shrink-0" /> Minimal titip: Rp <span class="num">{{ number_format($minOrder, 0, ',', '.') }}</span></p>
                     @endif

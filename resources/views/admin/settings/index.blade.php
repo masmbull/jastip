@@ -369,11 +369,38 @@
                             </div>
                         @endif
                     </x-settings-field>
+
+                    {{-- QR yang benar-benar dipindai pelanggan: dibuat dari payload
+                         merchant, jadi tetap tampil walau gambar statis belum diupload. --}}
+                    @php
+                        $qrPreview = qris_qr_data_uri();
+                    @endphp
+                    @if($qrPreview)
+                        <div class="flex flex-wrap items-center gap-3 rounded-[8px] border-2 border-dashed border-[#E2E8F0] dark:border-[#404854] p-2">
+                            <img src="{{ $qrPreview }}" alt="Pratinjau QR QRIS"
+                                 class="h-28 w-28 rounded border border-[#E2E8F0] dark:border-[#404854] bg-white p-1">
+                            <div class="min-w-0">
+                                <p class="text-xs font-black uppercase tracking-wide text-[#141414] dark:text-[#FAF6EF]">QR yang tampil di invoice &amp; halaman bayar</p>
+                                <p class="mt-1 text-xs text-[#64748B] dark:text-[#cbd5e1]">Dibuat dari payload QRIS merchant. Kalau gambar QRIS diganti, perbarui juga payload-nya.</p>
+                            </div>
+                        </div>
+                    @endif
+
                     <x-settings-field for="setting-qris-merchant" icon="store" label="Nama Merchant (opsional)"
                                       hint="Teks merchant yang ditampilkan di bawah QRIS.">
                         <input id="setting-qris-merchant" type="text" name="qris_merchant_name" value="{{ old('qris_merchant_name', setting('qris_merchant_name', setting('brand_name'))) }}"
                                placeholder="NITIP DI END"
                                class="nb-input w-full">
+                    </x-settings-field>
+
+                    <x-settings-field for="qris_max_amount" icon="wallet" label="Batas Nominal QRIS (Rp)"
+                                      hint="Invoice dengan total DI ATAS angka ini hanya menampilkan rekening (QRIS disembunyikan). Default Rp 500.000.">
+                        <input id="qris_max_amount" type="number" min="0" step="1000" inputmode="numeric" name="qris_max_amount"
+                               value="{{ old('qris_max_amount', setting('qris_max_amount', 500000)) }}"
+                               class="nb-input w-full">
+                        @error('qris_max_amount')
+                            <p role="alert" class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
+                        @enderror
                     </x-settings-field>
                 </div>
             </x-card>
@@ -381,37 +408,60 @@
             {{-- ═══ Rekening Pembayaran ═══ --}}
             <x-card id="settings-bank" class="scroll-mt-32 animate-fade-up" style="animation-delay: 280ms">
                 <x-admin-section-title icon="banknotes" title="Rekening Pembayaran" />
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <x-settings-field for="bank_name" icon="banknotes" label="Nama Bank">
-                        <input id="bank_name" type="text" name="bank_name" value="{{ old('bank_name', setting('bank_name')) }}"
-                               placeholder="BCA / Mandiri / BRI"
-                               class="nb-input w-full">
-                    </x-settings-field>
-                    <x-settings-field for="bank_account_number" icon="clipboard" label="Nomor Rekening">
-                        <input id="bank_account_number" type="text" name="bank_account_number" inputmode="numeric"
-                               value="{{ old('bank_account_number', setting('bank_account_number')) }}" placeholder="1234567890"
-                               class="nb-input w-full">
-                    </x-settings-field>
-                    <div class="sm:col-span-2">
-                        <x-settings-field for="bank_account_name" icon="user" label="Atas Nama">
-                            <input id="bank_account_name" type="text" name="bank_account_name" value="{{ old('bank_account_name', setting('bank_account_name')) }}"
-                                   placeholder="Nama pemilik rekening"
-                                   class="nb-input w-full">
-                        </x-settings-field>
-                    </div>
-                    <div class="sm:col-span-2">
-                        <x-settings-field for="qris_max_amount" icon="wallet" label="Batas Nominal QRIS (Rp)"
-                                          hint="Invoice dengan total DI ATAS angka ini hanya menampilkan rekening (QRIS disembunyikan). Default Rp 500.000.">
-                            <input id="qris_max_amount" type="number" min="0" step="1000" inputmode="numeric" name="qris_max_amount"
-                                   value="{{ old('qris_max_amount', setting('qris_max_amount', 500000)) }}"
-                                   class="nb-input w-full">
-                            @error('qris_max_amount')
-                                <p role="alert" class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
-                            @enderror
-                        </x-settings-field>
-                    </div>
+
+                @php
+                    $savedAccounts = json_decode((string) setting('bank_accounts', ''), true);
+                    $initialAccounts = old('bank_accounts', is_array($savedAccounts) && $savedAccounts !== [] ? $savedAccounts : bank_accounts());
+                @endphp
+
+                <div x-data="bankAccountsEditor({{ Js::from($initialAccounts) }})" class="space-y-3">
+                    <template x-for="(row, index) in rows" :key="row.key">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end rounded-[10px] border-2 border-[#141414]/15 dark:border-[#FAF6EF]/15 p-3">
+                            <div class="sm:col-span-4">
+                                <label class="block text-xs font-bold text-[#1E293B] dark:text-[#f1f5f9] mb-1" :for="`bank-${row.key}`">Nama Bank</label>
+                                <input :id="`bank-${row.key}`" type="text" x-model="row.bank" :name="`bank_accounts[${index}][bank]`"
+                                       placeholder="BCA / SeaBank / BluBCA"
+                                       class="nb-input w-full px-3 py-2 text-sm">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-xs font-bold text-[#1E293B] dark:text-[#f1f5f9] mb-1" :for="`rek-${row.key}`">Nomor Rekening</label>
+                                <input :id="`rek-${row.key}`" type="text" inputmode="numeric" x-model="row.number" :name="`bank_accounts[${index}][number]`"
+                                       placeholder="1234567890"
+                                       class="nb-input w-full px-3 py-2 text-sm num">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-xs font-bold text-[#1E293B] dark:text-[#f1f5f9] mb-1" :for="`an-${row.key}`">Atas Nama</label>
+                                <input :id="`an-${row.key}`" type="text" x-model="row.name" :name="`bank_accounts[${index}][name]`"
+                                       placeholder="Nama pemilik"
+                                       class="nb-input w-full px-3 py-2 text-sm">
+                            </div>
+                            <div class="sm:col-span-1 flex sm:justify-end">
+                                <button type="button" @click="remove(index)"
+                                        class="inline-flex items-center justify-center w-10 h-10 rounded-[8px] text-[#991B1B] dark:text-[#FECACA] hover:bg-[#FEE2E2] dark:hover:bg-[#7F1D1D]"
+                                        aria-label="Hapus rekening">
+                                    <x-icon name="trash" class="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <button type="button" @click="add()"
+                            class="nb-btn px-3 py-2 text-sm bg-white dark:bg-[#262626] text-[#141414] dark:text-[#FAF6EF]">
+                        <x-icon name="plus" class="w-4 h-4" /> Tambah Rekening
+                    </button>
+
+                    @error('bank_accounts')
+                        <p role="alert" class="text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
+                    @enderror
+                    @error('bank_accounts.*.bank')
+                        <p role="alert" class="text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
+                    @enderror
+                    @error('bank_accounts.*.number')
+                        <p role="alert" class="text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
+                    @enderror
                 </div>
-                <p class="mt-3 text-xs text-[#64748B] dark:text-[#cbd5e1]">Rekening ini muncul di invoice cetak dan gambar yang dibagikan lewat WhatsApp, bersama QRIS.</p>
+
+                <p class="mt-3 text-xs text-[#64748B] dark:text-[#cbd5e1]">Daftar ini muncul di invoice cetak, gambar WhatsApp, dan halaman pembayaran.</p>
             </x-card>
 
         </div>
@@ -424,6 +474,24 @@
     </form>
 </div>
 <script>
+    // Repeater rekening: baris dikirim sebagai array bank_accounts[i][...].
+    function bankAccountsEditor(initial) {
+        let seq = 0;
+        const rows = (Array.isArray(initial) ? initial : []).map((row) => ({
+            key: ++seq,
+            bank: String(row?.bank || ''),
+            number: String(row?.number || ''),
+            name: String(row?.name || ''),
+        }));
+
+        return {
+            rows,
+            init() { if (!this.rows.length) this.add(); },
+            add() { this.rows.push({ key: ++seq, bank: '', number: '', name: '' }); },
+            remove(index) { this.rows.splice(index, 1); },
+        };
+    }
+
     (() => {
         const form = document.querySelector('[data-settings-form]');
         if (!form) return;

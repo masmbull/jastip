@@ -462,7 +462,7 @@ class InvoiceController extends Controller
             'qris' => qris_allowed_for((int) $order->total)
                 ? ['image' => $qrisImage, 'merchant' => setting('qris_merchant_name')]
                 : null,
-            'bank' => ['lines' => bank_account_lines(), 'accounts' => config('invoice.accounts', []), 'text' => bank_account_text()],
+            'bank' => ['lines' => bank_account_lines(), 'accounts' => bank_accounts(), 'text' => bank_account_text()],
             'paid' => (bool) $order->is_paid,
             'paid_at' => $paidAt ? $paidAt->format('d M Y, H:i').' WIB' : null,
             'footer' => 'Terima kasih telah menitip di '.setting('brand_name', 'NITIP DI END').'.',
@@ -557,7 +557,7 @@ class InvoiceController extends Controller
             'qris' => qris_allowed_for($subtotal + $ongkir + $fee)
                 ? ['image' => $qrisImage, 'merchant' => setting('qris_merchant_name')]
                 : null,
-            'bank' => ['lines' => bank_account_lines(), 'accounts' => config('invoice.accounts', []), 'text' => bank_account_text()],
+            'bank' => ['lines' => bank_account_lines(), 'accounts' => bank_accounts(), 'text' => bank_account_text()],
             'footer' => 'Terima kasih telah berbelanja jastip bersama Jastip Imoby By Damesha.',
         ];
     }

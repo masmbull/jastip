@@ -48,17 +48,7 @@
 
 <div class="bg-white dark:bg-[#1E1E1E] transition-colors border-b-2 border-[#141414]/10 dark:border-[#FAF6EF]/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
-        {{-- Hierarchy: first perk carries accent fill; others stay paper. --}}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
-            <div class="nb-card nb-card-lift p-5 flex gap-4 text-left bg-[#FFC800]! border-[#141414] dark:border-[#FAF6EF]">
-                <div class="shrink-0 w-12 h-12 bg-white border-2 border-[#141414] rounded-[10px] flex items-center justify-center text-[#141414]">
-                    <x-icon name="truck" class="w-6 h-6" stroke="2" />
-                </div>
-                <div>
-                    <h2 class="font-display font-extrabold text-[#141414]">Gratis Ongkir</h2>
-                    <p class="text-sm font-medium text-[#141414]/80 mt-1">Untuk pemesanan di atas Rp 150.000</p>
-                </div>
-            </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
             <div class="nb-card nb-card-lift p-5 flex gap-4 text-left">
                 <div class="shrink-0 w-12 h-12 bg-[#FAF6EF] dark:bg-[#262626] border-2 border-[#141414] dark:border-[#FAF6EF] rounded-[10px] flex items-center justify-center text-[#141414] dark:text-[#FAF6EF]">
                     <x-icon name="banknotes" class="w-6 h-6" stroke="2" />

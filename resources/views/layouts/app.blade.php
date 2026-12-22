@@ -15,7 +15,7 @@
         // di-escape lagi oleh {{ }} di partials.seo.
         $sectionTitle = html_entity_decode((string) app('view')->getSection('title'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $fullTitle = $sectionTitle !== '' ? ($sectionTitle . ' | ' . $brandName) : ($brandName . ': Titipan Spesial');
-        $pageDescription = $metaDescription ?? setting('meta_description', 'Temukan berbagai produk impian harga terbaik, gratis ongkir di atas Rp150.000, COD, dan garansi autentik 100%.');
+        $pageDescription = $metaDescription ?? setting('meta_description', 'Temukan berbagai produk impian harga terbaik, COD, dan garansi autentik 100%.');
         // Halaman produk/viral sering set $ogImage; partial SEO baca $metaImage.
         $metaImage = $metaImage ?? $ogImage ?? null;
         $metaKeywords = $metaKeywords ?? setting('meta_keywords');

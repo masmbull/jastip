@@ -17,7 +17,18 @@ class SettingUpdateRequest extends FormRequest
 
         foreach (config('settings.groups', []) as $meta) {
             foreach ($meta['settings'] ?? [] as $key => $definition) {
-                $rules[$key] = match ($definition['type'] ?? 'text') {
+                $type = $definition['type'] ?? 'text';
+
+                if ($type === 'accounts') {
+                    $rules[$key] = ['nullable', 'array', 'max:6'];
+                    $rules[$key.'.*.bank'] = ['required_with:'.$key.'.*.number', 'string', 'max:50'];
+                    $rules[$key.'.*.number'] = ['required_with:'.$key.'.*.bank', 'string', 'max:50'];
+                    $rules[$key.'.*.name'] = ['nullable', 'string', 'max:100'];
+
+                    continue;
+                }
+
+                $rules[$key] = match ($type) {
                     'image' => $key === 'qris_image'
                         ? ['nullable', 'file', 'mimes:jpeg,png,jpg,gif,webp', 'max:10240']
                         : ['nullable', 'file', 'mimes:jpeg,png,jpg,svg,gif,webp,ico', 'max:10240'],
@@ -51,6 +62,12 @@ class SettingUpdateRequest extends FormRequest
             'qris_image.mimes' => 'Gambar QRIS harus berupa PNG, JPG, GIF, atau WEBP.',
             'whatsapp.regex' => 'Nomor WhatsApp harus berisi 8 sampai 15 digit, tanpa spasi atau tanda hubung.',
             'email.email' => 'Alamat email harus valid.',
+            'bank_accounts.max' => 'Maksimal 6 rekening.',
+            'bank_accounts.*.bank.required_with' => 'Nama bank wajib diisi kalau nomor rekening diisi.',
+            'bank_accounts.*.bank.max' => 'Nama bank maksimal 50 karakter.',
+            'bank_accounts.*.number.required_with' => 'Nomor rekening wajib diisi kalau nama bank diisi.',
+            'bank_accounts.*.number.max' => 'Nomor rekening maksimal 50 karakter.',
+            'bank_accounts.*.name.max' => 'Atas nama maksimal 100 karakter.',
         ];
 
         foreach (config('settings.groups', []) as $meta) {
@@ -59,6 +76,7 @@ class SettingUpdateRequest extends FormRequest
 
                 switch ($definition['type'] ?? 'text') {
                     case 'image':
+                    case 'accounts':
                         break;
                     case 'number':
                         $messages[$key.'.integer'] = $label.' harus berupa angka bulat.';

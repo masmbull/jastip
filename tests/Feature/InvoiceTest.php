@@ -132,9 +132,6 @@ class InvoiceTest extends TestCase
     {
         Setting::set('qris_enabled', true, 'boolean', 'qris', true);
         Setting::set('qris_max_amount', 500000, 'integer', 'qris', true);
-        Setting::set('bank_name', 'BCA', 'string', 'rekening', true);
-        Setting::set('bank_account_number', '1234567890', 'string', 'rekening', true);
-        Setting::set('bank_account_name', 'Nabila', 'string', 'rekening', true);
 
         $admin = User::where('role', 'admin')->firstOrFail();
         $order = Order::create([

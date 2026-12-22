@@ -49,7 +49,7 @@ class PaymentController extends Controller
         $qrisImage = qris_url();
         $qrisMerchant = setting('qris_merchant_name', setting('brand_name', 'NITIP DI END'));
         $paymentTimeout = 24; // hours
-        $bankAccounts = config('invoice.accounts', []);
+        $bankAccounts = bank_accounts();
         $adminWhatsappUrl = $this->adminConfirmUrl($order);
 
         return view('frontend.payment.waiting', compact(

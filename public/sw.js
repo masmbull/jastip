@@ -37,7 +37,7 @@
         // Cache CSS/JS/images (incl. Vite hashed build assets) so the PWA shell never serves stale/missing styles.
         if (url.pathname.startsWith('/build/') ||
             (res.headers.get('content-type') &&
-             res.headers.get('content-type').match(/^(text\/css|application\/javascript|image\/)/))) {
+             res.headers.get('content-type').match(/^(text\/css|application\/javascript|application\/wasm|image\/)/))) {
             return caches.open(CACHE).then(function (c) {
                 return c.put(req, res.clone());
             }).catch(function () {});

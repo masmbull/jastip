@@ -35,6 +35,19 @@ class TrackingController extends Controller
                 ->first();
         }
 
+        // Pesanan kita menyimpan nama/kode kurir; pakai itu kalau pengguna
+        // tidak memilih ekspedisi dan awalan resi tidak dikenali.
+        if ($order && $courier === null && filled($order->courier)) {
+            $needle = mb_strtolower((string) $order->courier);
+            $match = collect($estimator->couriers())->first(fn (array $c) => mb_strtolower($c['code']) === $needle
+                || str_contains(mb_strtolower($c['name']), $needle));
+
+            if ($match) {
+                $courier = $match;
+                $courierCode = $match['code'];
+            }
+        }
+
         return view('frontend.pages.tracking', [
             'resi' => $resi,
             'courier' => $courier,

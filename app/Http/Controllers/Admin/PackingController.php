@@ -98,6 +98,64 @@ class PackingController extends Controller
             ->with('success', count($validated['photos']).' foto packing diunggah. Kirim ulang ke WhatsApp agar pelanggan menerima foto terbaru.');
     }
 
+    /**
+     * Simpan nomor resi + foto bukti drop-off (nota/resi kurir) untuk pesanan.
+     */
+    public function storeResi(Request $request, Order $order)
+    {
+        Gate::authorize('update', $order);
+
+        $validated = $request->validate([
+            'resi' => ['required', 'string', 'max:100'],
+            'courier' => ['nullable', 'string', 'max:100'],
+            // Foto wajib saat belum ada; kalau sudah ada, boleh hanya
+            // memperbarui nomor resi tanpa foto ulang.
+            'resi_photo' => [$order->resi_photo_path ? 'nullable' : 'required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+        ], [
+            'resi.required' => 'Nomor resi wajib diisi.',
+            'resi_photo.required' => 'Foto resi/nota kurir wajib diunggah.',
+            'resi_photo.image' => 'File harus berupa gambar.',
+            'resi_photo.mimes' => 'Format gambar hanya jpg, jpeg, png, atau webp.',
+            'resi_photo.max' => 'Ukuran foto maksimal 5MB.',
+        ]);
+
+        $update = [
+            'resi' => trim($validated['resi']),
+            'courier' => filled($validated['courier'] ?? null) ? trim($validated['courier']) : $order->courier,
+        ];
+
+        if ($request->hasFile('resi_photo')) {
+            if ($order->resi_photo_path) {
+                Storage::disk('public')->delete($order->resi_photo_path);
+            }
+
+            $update['resi_photo_path'] = $validated['resi_photo']->store('resi-photos', 'public');
+            $update['resi_photo_uploaded_at'] = now();
+        }
+
+        $order->update($update);
+
+        return redirect()->route('admin.packing.show', $order)
+            ->with('success', 'Resi dan foto bukti pengiriman tersimpan.');
+    }
+
+    public function destroyResiPhoto(Order $order)
+    {
+        Gate::authorize('update', $order);
+
+        if ($order->resi_photo_path) {
+            Storage::disk('public')->delete($order->resi_photo_path);
+        }
+
+        $order->update([
+            'resi_photo_path' => null,
+            'resi_photo_uploaded_at' => null,
+        ]);
+
+        return redirect()->route('admin.packing.show', $order)
+            ->with('success', 'Foto resi dihapus.');
+    }
+
     public function destroyPhoto(PackingPhoto $packingPhoto)
     {
         $order = $packingPhoto->order;
