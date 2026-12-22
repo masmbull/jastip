@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\InvoicePdfRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class InvoiceWhatsappShareTest extends TestCase
@@ -45,6 +47,170 @@ class InvoiceWhatsappShareTest extends TestCase
             'unit' => 'pcs',
             'subtotal' => 200000,
         ]);
+    }
+
+    /**
+     * Renderer palsu: tidak menjalankan Chrome, hanya menghitung berapa kali
+     * render diminta dan mengembalikan isi berbeda per render.
+     */
+    private function fakeRenderer(): InvoicePdfRenderer
+    {
+        $renderer = new class extends InvoicePdfRenderer
+        {
+            public int $calls = 0;
+
+            public bool $degraded = false;
+
+            public function screenshotPng(string $html): string
+            {
+                return 'PNG-'.(++$this->calls);
+            }
+
+            public function render(string $html): array
+            {
+                $this->calls++;
+
+                return [
+                    'pdf' => 'PDF-'.$this->calls,
+                    'renderer' => $this->degraded ? self::RENDERER_DOMPDF : self::RENDERER_CHROMIUM,
+                    'degraded' => $this->degraded,
+                ];
+            }
+        };
+
+        $this->app->instance(InvoicePdfRenderer::class, $renderer);
+
+        return $renderer;
+    }
+
+    public function test_invoice_image_is_rendered_once_and_served_from_cache_afterwards(): void
+    {
+        $renderer = $this->fakeRenderer();
+        $url = route('invoice.image', $this->order->public_token);
+
+        $first = $this->get($url);
+        $first->assertOk();
+        $first->assertHeader('X-Invoice-Renderer', 'chromium');
+        $this->assertSame('PNG-1', $first->getContent());
+
+        $second = $this->get($url);
+        $second->assertOk();
+        $second->assertHeader('X-Invoice-Renderer', 'cache');
+        $this->assertSame('PNG-1', $second->getContent());
+
+        $this->assertSame(1, $renderer->calls);
+    }
+
+    public function test_invoice_image_cache_is_invalidated_when_order_changes(): void
+    {
+        $renderer = $this->fakeRenderer();
+        $url = route('invoice.image', $this->order->public_token);
+
+        $this->get($url)->assertOk();
+        $this->get($url)->assertHeader('X-Invoice-Renderer', 'cache');
+
+        $this->order->update(['customer_name' => 'Nama Baru']);
+
+        $second = $this->get($url);
+        $second->assertOk();
+        $second->assertHeader('X-Invoice-Renderer', 'chromium');
+        $this->assertSame('PNG-2', $second->getContent());
+        $this->assertSame(2, $renderer->calls);
+
+        // Versi lama dipangkas: satu gambar cache per order.
+        $this->assertCount(1, File::files($this->invoiceCacheDir));
+    }
+
+    public function test_invoice_image_cache_is_invalidated_when_settings_change(): void
+    {
+        $renderer = $this->fakeRenderer();
+        $url = route('invoice.image', $this->order->public_token);
+
+        $this->get($url)->assertOk();
+        $this->get($url)->assertHeader('X-Invoice-Renderer', 'cache');
+
+        Setting::set('brand_name', 'NAMA TOKO BARU', 'string', 'branding', true);
+
+        $second = $this->get($url);
+        $second->assertOk();
+        $second->assertHeader('X-Invoice-Renderer', 'chromium');
+        $this->assertSame('PNG-2', $second->getContent());
+        $this->assertSame(2, $renderer->calls);
+    }
+
+    public function test_invoice_image_is_warmed_after_manual_invoice_creation(): void
+    {
+        config(['invoice.warm_after_save' => true]);
+        $renderer = $this->fakeRenderer();
+
+        $this->actingAs($this->admin)->post(route('admin.orders.store'), [
+            'customer_name' => 'Pelanggan Manual',
+            'customer_whatsapp' => '081200009999',
+            'customer_address' => 'Jl. Contoh 1',
+            'items' => [
+                ['product_name' => 'Barang A', 'quantity' => 1, 'product_price' => 50000],
+            ],
+        ])->assertRedirect(route('admin.invoices.index'));
+
+        // Warm berjalan setelah response: satu render, bukan nol dan bukan dua.
+        $this->assertSame(1, $renderer->calls);
+
+        $order = Order::where('customer_whatsapp', '081200009999')->firstOrFail();
+
+        $res = $this->get(route('invoice.image', $order->public_token));
+        $res->assertOk();
+        $res->assertHeader('X-Invoice-Renderer', 'cache');
+        $this->assertSame('PNG-1', $res->getContent());
+        $this->assertSame(1, $renderer->calls);
+    }
+
+    public function test_invoice_pdf_is_rendered_once_and_served_from_cache_afterwards(): void
+    {
+        $renderer = $this->fakeRenderer();
+        $url = route('invoice.public', $this->order->public_token);
+
+        $first = $this->get($url);
+        $first->assertOk();
+        $first->assertHeader('X-Invoice-Renderer', 'chromium');
+        $this->assertSame('PDF-1', $first->getContent());
+
+        $second = $this->get($url);
+        $second->assertOk();
+        $second->assertHeader('X-Invoice-Renderer', 'cache');
+        $this->assertSame('PDF-1', $second->getContent());
+
+        $this->assertSame(1, $renderer->calls);
+    }
+
+    public function test_invoice_pdf_cache_is_invalidated_when_order_changes(): void
+    {
+        $renderer = $this->fakeRenderer();
+        $url = route('invoice.public', $this->order->public_token);
+
+        $this->get($url)->assertOk();
+        $this->get($url)->assertHeader('X-Invoice-Renderer', 'cache');
+
+        $this->order->update(['customer_name' => 'Nama Baru']);
+
+        $second = $this->get($url);
+        $second->assertOk();
+        $second->assertHeader('X-Invoice-Renderer', 'chromium');
+        $this->assertSame('PDF-2', $second->getContent());
+        $this->assertSame(2, $renderer->calls);
+    }
+
+    public function test_degraded_pdf_from_dompdf_fallback_is_not_cached(): void
+    {
+        $renderer = $this->fakeRenderer();
+        $renderer->degraded = true;
+        $url = route('invoice.public', $this->order->public_token);
+
+        // Layout DomPDF rusak: jangan pernah disajikan ulang dari cache,
+        // supaya klik berikutnya tetap mencoba Chrome lagi.
+        $this->get($url)->assertOk()->assertHeader('X-Invoice-Renderer', 'dompdf');
+        $this->get($url)->assertOk()->assertHeader('X-Invoice-Renderer', 'dompdf');
+
+        $this->assertSame(2, $renderer->calls);
     }
 
     public function test_invoice_list_offers_browser_sharing_with_customer_caption(): void
@@ -113,10 +279,18 @@ class InvoiceWhatsappShareTest extends TestCase
 
         $res->assertOk();
         $res->assertHeader('Content-Type', 'image/png');
+        $res->assertHeader('X-Invoice-Renderer', 'chromium');
         $body = $res->getContent();
         $this->assertStringStartsWith("\x89PNG\r\n\x1a\n", $body, 'Response harus PNG.');
         // PNG 1x1 adalah 67 byte; invoice sebenarnya jauh lebih besar.
         $this->assertGreaterThan(10_000, strlen($body), 'PNG invoice terlalu kecil.');
+
+        // Request kedua tidak boleh menjalankan Chrome lagi: isi sama,
+        // tapi dilayani dari cache.
+        $again = $this->get(route('invoice.image', $this->order->public_token));
+        $again->assertOk();
+        $again->assertHeader('X-Invoice-Renderer', 'cache');
+        $this->assertSame($body, $again->getContent());
     }
 
     public function test_settings_no_longer_expose_gateway_configuration(): void
