@@ -438,6 +438,87 @@ window.Alpine = Alpine;
         }
     }
 
+    /* ---- Baca barcode resi dari foto (menu Packing) ----
+       BarcodeDetector bawaan browser dipakai kalau ada; kalau tidak,
+       polyfill zbar-wasm dimuat on-demand supaya bundle utama tetap ringan.
+       Hasilnya cuma nomor resi (kandidat barcode terbaik), bukan seluruh teks foto. */
+    window.jdReadResiBarcode = async function (file) {
+        if (!file) return '';
+
+        try {
+            let Detector = window.BarcodeDetector;
+
+            if (!Detector) {
+                const mod = await import('barcode-detector/ponyfill');
+
+                // WASM zxing disajikan dari server sendiri (public/vendor/zxing),
+                // bukan CDN, supaya tetap jalan offline dan lolos CSP.
+                mod.prepareZXingModule?.({
+                    overrides: {
+                        locateFile: (path, prefix) => path.endsWith('.wasm')
+                            ? '/vendor/zxing/zxing_reader.wasm'
+                            : prefix + path,
+                    },
+                });
+
+                Detector = mod.BarcodeDetector;
+            }
+
+            const supported = typeof Detector.getSupportedFormats === 'function'
+                ? await Detector.getSupportedFormats()
+                : [];
+            const formats = ['code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code', 'data_matrix', 'pdf417']
+                .filter((f) => !supported.length || supported.includes(f));
+
+            const detector = new Detector(formats.length ? { formats } : undefined);
+            const codes = await detector.detect(file);
+
+            return jdPickResi(codes.map((c) => c.rawValue));
+        } catch (error) {
+            console.error('[jdReadResiBarcode]', error);
+            return '';
+        }
+    };
+
+    function jdPickResi(values) {
+        const candidates = values
+            .map((v) => String(v || '').trim().toUpperCase())
+            .filter(Boolean)
+            .map((v) => {
+                let score = 0;
+                if (/^[A-Z0-9-]{8,32}$/.test(v)) score += 2;
+                if (/[A-Z]/.test(v) && /\d/.test(v)) score += 2;
+                if (/\d{6,}/.test(v)) score += 1;
+                if (/^(JNE|JT|SPX|NINJA|LP|ID|PAXEL|CGK|JP)/.test(v)) score += 2;
+                return { v, score };
+            })
+            .sort((a, b) => b.score - a.score);
+
+        return candidates[0]?.score >= 2 ? candidates[0].v : '';
+    }
+
+    window.jdResiPhotoPicked = async function (input) {
+        const note = document.getElementById('resi-scan-note');
+        const field = document.getElementById('resi-number');
+        const file = input.files?.[0];
+
+        if (!file || !note || !field) return;
+
+        note.textContent = 'Membaca barcode resi...';
+        const resi = await window.jdReadResiBarcode(file);
+
+        if (!resi) {
+            note.textContent = 'Barcode tidak terbaca. Isi nomor resi manual ya.';
+            return;
+        }
+
+        const previous = field.value.trim();
+        field.value = resi;
+        note.textContent = previous && previous !== resi
+            ? 'Resi terbaca: ' + resi + ' (mengganti isian lama ' + previous + ')'
+            : 'Resi terbaca: ' + resi;
+    };
+
     /* ---- Bagikan gambar invoice ke WhatsApp ----
        Gambar dibuat di SERVER dengan Chrome headless, bukan di browser
        admin via html2canvas. Kenapa: hasil server-side identik dengan

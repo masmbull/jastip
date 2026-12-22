@@ -1,6 +1,12 @@
 {
+  "node_modules/barcode-detector/dist/es/ponyfill.js": {
+    "file": "assets/ponyfill-DxF6ELAF.js",
+    "name": "ponyfill",
+    "src": "node_modules/barcode-detector/dist/es/ponyfill.js",
+    "isDynamicEntry": true
+  },
   "node_modules/html2canvas/dist/html2canvas.js": {
-    "file": "assets/html2canvas-u2AvCK32.js",
+    "file": "assets/html2canvas-B0Ca_niy.js",
     "name": "html2canvas",
     "src": "node_modules/html2canvas/dist/html2canvas.js",
     "isDynamicEntry": true,
@@ -9,7 +15,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-DQgtZ_zd.css",
+    "file": "assets/app-BZdYyf1f.css",
     "name": "app",
     "names": [
       "app.css"
@@ -18,11 +24,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-Bdy0lVrE.js",
+    "file": "assets/app-mf3Dk89i.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
+      "node_modules/barcode-detector/dist/es/ponyfill.js",
       "node_modules/html2canvas/dist/html2canvas.js"
     ]
   }

@@ -90,8 +90,12 @@
                         <x-icon name="camera" class="w-4 h-4" /> Ambil / Pilih Foto Resi
                         <input type="file" name="resi_photo" capture="environment"
                                accept="image/jpeg,image/jpg,image/png,image/webp"
+                               onchange="jdResiPhotoPicked(this)"
                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                     </label>
+                    <p id="resi-scan-note" class="mt-1 text-xs font-bold text-[#475569] dark:text-[#cbd5e1]" aria-live="polite">
+                        Foto dibaca otomatis untuk mengambil nomor resi.
+                    </p>
                     <p class="mt-1 text-xs text-[#64748B] dark:text-[#cbd5e1]">JPG/PNG/WEBP, maks. 5MB. {{ $order->resi_photo_path ? 'Kosongkan kalau tidak mau ganti foto.' : 'Foto wajib diunggah.' }}</p>
                     @error('resi_photo') <p class="text-xs font-bold text-[#991B1B] dark:text-[#FECACA] mt-1">{{ $message }}</p> @enderror
                 </div>
