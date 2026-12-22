@@ -147,6 +147,37 @@ class SettingUploadTest extends TestCase
         $this->assertSame(0, Setting::get('shipping_cost'));
     }
 
+    public function test_bank_accounts_are_saved_and_used_by_invoice_helpers(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $this->actingAs($admin)->post(route('admin.settings.update'), [
+            'bank_accounts' => [
+                ['bank' => 'BCA', 'number' => '111222333', 'name' => 'Nabila'],
+                ['bank' => 'Mandiri', 'number' => '444555666', 'name' => 'Nabila'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $saved = json_decode((string) Setting::get('bank_accounts'), true);
+        $this->assertCount(2, $saved);
+        $this->assertSame('Mandiri', $saved[1]['bank']);
+
+        // Helper yang dipakai invoice & halaman bayar membaca setting ini.
+        $this->assertSame('Mandiri', bank_accounts()[1]['bank']);
+        $this->assertContains('Mandiri 444555666 a/n Nabila', bank_account_lines());
+    }
+
+    public function test_bank_account_row_with_only_one_field_is_rejected(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $this->actingAs($admin)->post(route('admin.settings.update'), [
+            'bank_accounts' => [
+                ['bank' => 'BCA', 'number' => '', 'name' => 'Nabila'],
+            ],
+        ])->assertSessionHasErrors('bank_accounts.0.number');
+    }
+
     public function test_invalid_contact_and_business_values_do_not_change_settings(): void
     {
         $admin = User::where('role', 'admin')->firstOrFail();

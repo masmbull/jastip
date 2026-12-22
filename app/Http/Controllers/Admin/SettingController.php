@@ -37,6 +37,23 @@ class SettingController extends Controller
             foreach ($meta['settings'] ?? [] as $key => $definition) {
                 $type = $definition['type'] ?? 'text';
 
+                if ($type === 'accounts') {
+                    $rows = collect($request->input($key, []))
+                        ->filter(fn ($row) => is_array($row) && filled($row['bank'] ?? null) && filled($row['number'] ?? null))
+                        ->map(fn ($row) => [
+                            'bank' => trim((string) $row['bank']),
+                            'number' => trim((string) $row['number']),
+                            'name' => trim((string) ($row['name'] ?? '')),
+                        ])
+                        ->values()
+                        ->all();
+
+                    // Disimpan sebagai JSON supaya urutan & jumlah rekening bebas.
+                    Setting::set($key, json_encode($rows, JSON_UNESCAPED_UNICODE), 'string', $group, true);
+
+                    continue;
+                }
+
                 if ($type === 'image') {
                     $this->storeImage($request, $key, $group);
 

@@ -124,16 +124,55 @@ if (! function_exists('qris_allowed_for')) {
     }
 }
 
+if (! function_exists('bank_accounts')) {
+    /**
+     * Daftar rekening pembayaran aktif.
+     *
+     * Sumber utama: setting `bank_accounts` (JSON dari halaman Pengaturan).
+     * Kalau belum diatur, pakai config('invoice.accounts') bawaan.
+     *
+     * @return array<int, array{bank: string, number: string, name: string}>
+     */
+    function bank_accounts(): array
+    {
+        $raw = setting('bank_accounts');
+
+        if (is_string($raw) && trim($raw) !== '') {
+            $rows = json_decode($raw, true);
+
+            if (is_array($rows)) {
+                $clean = [];
+                foreach ($rows as $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+                    $bank = trim((string) ($row['bank'] ?? ''));
+                    $number = trim((string) ($row['number'] ?? ''));
+                    $name = trim((string) ($row['name'] ?? ''));
+                    if ($bank !== '' && $number !== '') {
+                        $clean[] = ['bank' => $bank, 'number' => $number, 'name' => $name];
+                    }
+                }
+
+                if ($clean !== []) {
+                    return $clean;
+                }
+            }
+        }
+
+        return config('invoice.accounts', []);
+    }
+}
+
 if (! function_exists('bank_account_lines')) {
     /**
      * Baris rekening pembayaran untuk ditampilkan di invoice.
-     * Diambil dari config('invoice.accounts') yang berisi array bank dan nomor.
      *
      * @return array<int, string>
      */
     function bank_account_lines(): array
     {
-        $accounts = config('invoice.accounts', []);
+        $accounts = bank_accounts();
         if (empty($accounts)) {
             return [];
         }
@@ -156,11 +195,11 @@ if (! function_exists('bank_account_lines')) {
 if (! function_exists('bank_account_text')) {
     /**
      * Rekening dalam satu baris (untuk text WhatsApp, email, dll).
-     * Ambil dari config('invoice.accounts') — gunakan rekening pertama.
+     * Gunakan rekening pertama.
      */
     function bank_account_text(): string
     {
-        $accounts = config('invoice.accounts', []);
+        $accounts = bank_accounts();
         if (empty($accounts)) {
             return '';
         }
