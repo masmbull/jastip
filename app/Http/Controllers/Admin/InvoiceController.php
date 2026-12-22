@@ -7,7 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\User;
-use App\Services\InvoiceImageCache;
+use App\Services\InvoiceRenderCache;
 use App\Services\InvoicePdfRenderer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -255,10 +255,11 @@ class InvoiceController extends Controller
     public function invoicePdf(string $token)
     {
         $order = Order::where('public_token', $token)->firstOrFail();
+        $doc = $this->docFromOrder($order);
 
-        $html = view('invoices.pdf', ['doc' => $this->docFromOrder($order)])->render();
-
-        $result = app(InvoicePdfRenderer::class)->render($html);
+        // Render PDF juga memakai Chrome headless; cache per order + isi
+        // dokumen. PDF fallback DomPDF tidak di-cache (lihat InvoiceRenderCache).
+        $result = app(InvoiceRenderCache::class)->pdf($order, $doc);
 
         if ($result['degraded']) {
             Log::warning('Invoice PDF dirender dengan DomPDF (fallback). Layout kemungkinan rusak karena DomPDF tidak mendukung flexbox. Periksa instalasi Node + Chrome di server dan variabel BROWSERSHOT_* di .env.', [
@@ -270,7 +271,8 @@ class InvoiceController extends Controller
             'Content-Type'        => 'application/pdf',
             'Content-Disposition' => 'inline; filename="invoice-' . $order->no . '.pdf"',
             // Renderer yang dipakai, supaya bisa dicek tanpa membuka PDF:
-            // 'chromium' = layout benar, 'dompdf' = layout fallback (rusak).
+            // 'chromium' = layout benar, 'dompdf' = layout fallback (rusak),
+            // 'cache' = hasil render sebelumnya.
             'X-Invoice-Renderer'  => $result['renderer'],
         ]);
     }
@@ -295,7 +297,7 @@ class InvoiceController extends Controller
         // Render PNG = start Chrome headless tiap request (~5 detik+).
         // Cache per order + isi dokumen supaya klik share berikutnya instan
         // dan otomatis invalid saat invoice/setting berubah.
-        $image = app(InvoiceImageCache::class)->png($order, $doc);
+        $image = app(InvoiceRenderCache::class)->image($order, $doc);
 
         return response($image['png'], 200, [
             'Content-Type'        => 'image/png',

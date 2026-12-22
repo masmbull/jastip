@@ -59,9 +59,22 @@ class InvoiceWhatsappShareTest extends TestCase
         {
             public int $calls = 0;
 
+            public bool $degraded = false;
+
             public function screenshotPng(string $html): string
             {
                 return 'PNG-'.(++$this->calls);
+            }
+
+            public function render(string $html): array
+            {
+                $this->calls++;
+
+                return [
+                    'pdf' => 'PDF-'.$this->calls,
+                    'renderer' => $this->degraded ? self::RENDERER_DOMPDF : self::RENDERER_CHROMIUM,
+                    'degraded' => $this->degraded,
+                ];
             }
         };
 
@@ -149,6 +162,55 @@ class InvoiceWhatsappShareTest extends TestCase
         $res->assertHeader('X-Invoice-Renderer', 'cache');
         $this->assertSame('PNG-1', $res->getContent());
         $this->assertSame(1, $renderer->calls);
+    }
+
+    public function test_invoice_pdf_is_rendered_once_and_served_from_cache_afterwards(): void
+    {
+        $renderer = $this->fakeRenderer();
+        $url = route('invoice.public', $this->order->public_token);
+
+        $first = $this->get($url);
+        $first->assertOk();
+        $first->assertHeader('X-Invoice-Renderer', 'chromium');
+        $this->assertSame('PDF-1', $first->getContent());
+
+        $second = $this->get($url);
+        $second->assertOk();
+        $second->assertHeader('X-Invoice-Renderer', 'cache');
+        $this->assertSame('PDF-1', $second->getContent());
+
+        $this->assertSame(1, $renderer->calls);
+    }
+
+    public function test_invoice_pdf_cache_is_invalidated_when_order_changes(): void
+    {
+        $renderer = $this->fakeRenderer();
+        $url = route('invoice.public', $this->order->public_token);
+
+        $this->get($url)->assertOk();
+        $this->get($url)->assertHeader('X-Invoice-Renderer', 'cache');
+
+        $this->order->update(['customer_name' => 'Nama Baru']);
+
+        $second = $this->get($url);
+        $second->assertOk();
+        $second->assertHeader('X-Invoice-Renderer', 'chromium');
+        $this->assertSame('PDF-2', $second->getContent());
+        $this->assertSame(2, $renderer->calls);
+    }
+
+    public function test_degraded_pdf_from_dompdf_fallback_is_not_cached(): void
+    {
+        $renderer = $this->fakeRenderer();
+        $renderer->degraded = true;
+        $url = route('invoice.public', $this->order->public_token);
+
+        // Layout DomPDF rusak: jangan pernah disajikan ulang dari cache,
+        // supaya klik berikutnya tetap mencoba Chrome lagi.
+        $this->get($url)->assertOk()->assertHeader('X-Invoice-Renderer', 'dompdf');
+        $this->get($url)->assertOk()->assertHeader('X-Invoice-Renderer', 'dompdf');
+
+        $this->assertSame(2, $renderer->calls);
     }
 
     public function test_invoice_list_offers_browser_sharing_with_customer_caption(): void

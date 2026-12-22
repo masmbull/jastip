@@ -20,7 +20,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->invoiceCacheDir = storage_path('app/testing/invoice-cache-'.uniqid());
-        config(['invoice.image_cache_path' => $this->invoiceCacheDir]);
+        config(['invoice.render_cache_path' => $this->invoiceCacheDir]);
     }
 
     protected function tearDown(): void

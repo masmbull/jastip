@@ -47,12 +47,12 @@ return [
     ],
 
     /*
-    | Cache gambar invoice yang dibagikan ke WhatsApp. Setiap render
-    | menjalankan Chrome headless (beberapa detik), jadi hasilnya disimpan
-    | per order + isi dokumen. Kunci cache berubah otomatis saat data order
-    | atau setting toko berubah.
+    | Cache hasil render invoice (PNG & PDF) yang dibagikan ke WhatsApp.
+    | Setiap render menjalankan Chrome headless (beberapa detik), jadi
+    | hasilnya disimpan per order + isi dokumen. Kunci cache berubah
+    | otomatis saat data order atau setting toko berubah.
     */
-    'image_cache_path' => env('INVOICE_IMAGE_CACHE_PATH', storage_path('app/invoice-cache')),
+    'render_cache_path' => env('INVOICE_RENDER_CACHE_PATH', storage_path('app/invoice-cache')),
 
     /*
     | Hangatkan cache gambar setelah invoice dibuat/diedit. Berjalan setelah

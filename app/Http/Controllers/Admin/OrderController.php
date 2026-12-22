@@ -11,7 +11,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
-use App\Services\InvoiceImageCache;
+use App\Services\InvoiceRenderCache;
 use App\Services\ShippingEstimator;
 use App\Services\ShippingService;
 use App\Services\StockService;
@@ -334,7 +334,7 @@ class OrderController extends Controller
                 // Dokumen disusun oleh builder yang sama dengan endpoint
                 // gambar, supaya kunci cache-nya persis sama.
                 $doc = app(InvoiceController::class)->docFromOrder($order);
-                app(InvoiceImageCache::class)->warm($order, $doc);
+                app(InvoiceRenderCache::class)->warmImage($order, $doc);
             } catch (\Throwable $e) {
                 report($e);
             }
