@@ -20,7 +20,6 @@
                     <li>Pesanan diproses setelah konfirmasi admin via WhatsApp.</li>
                     <li>Minimal titip: <span class="num">Rp {{ number_format((int) setting('minimum_order', 50000), 0, ',', '.') }}</span>.</li>
                     <li>Metode pembayaran: COD (bayar di tempat) dan QRIS.</li>
-                    <li>Gratis ongkir untuk titipan di atas <span class="num">Rp150.000</span>.</li>
                 </ul>
             </section>
 
