@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\InvoiceImageCache;
 use App\Services\ShippingEstimator;
 use App\Services\ShippingService;
 use App\Services\StockService;
@@ -161,6 +162,8 @@ class OrderController extends Controller
             return $order;
         });
 
+        $this->warmInvoiceImage($order);
+
         return redirect()->route('admin.invoices.index')
             ->with('success', 'Invoice '.$order->order_number.' berhasil dibuat.');
     }
@@ -299,8 +302,43 @@ class OrderController extends Controller
             return $order;
         });
 
+        $this->warmInvoiceImage($order);
+
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'Invoice '.$order->order_number.' berhasil diperbarui.');
+    }
+
+    /**
+     * Hangatkan cache gambar invoice SETELAH response terkirim.
+     *
+     * Render PNG memakai Chrome headless dan makan beberapa detik; kalau
+     * dijalankan di depan response, simpan invoice jadi lambat. Karena itu
+     * pekerjaan ini didaftarkan sebagai terminating callback (jalan setelah
+     * body response dikirim). Kegagalan render tidak boleh menggagalkan
+     * penyimpanan, jadi exception hanya dilaporkan.
+     */
+    private function warmInvoiceImage(Order $order): void
+    {
+        if (! config('invoice.warm_after_save')) {
+            return;
+        }
+
+        app()->terminating(function () use ($order) {
+            try {
+                $order = Order::with(['items.product', 'payments'])->find($order->getKey());
+
+                if (! $order) {
+                    return;
+                }
+
+                // Dokumen disusun oleh builder yang sama dengan endpoint
+                // gambar, supaya kunci cache-nya persis sama.
+                $doc = app(InvoiceController::class)->docFromOrder($order);
+                app(InvoiceImageCache::class)->warm($order, $doc);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     /**

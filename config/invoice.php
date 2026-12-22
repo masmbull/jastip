@@ -45,4 +45,19 @@ return [
             'name' => 'Nabila Adriyana',
         ],
     ],
+
+    /*
+    | Cache gambar invoice yang dibagikan ke WhatsApp. Setiap render
+    | menjalankan Chrome headless (beberapa detik), jadi hasilnya disimpan
+    | per order + isi dokumen. Kunci cache berubah otomatis saat data order
+    | atau setting toko berubah.
+    */
+    'image_cache_path' => env('INVOICE_IMAGE_CACHE_PATH', storage_path('app/invoice-cache')),
+
+    /*
+    | Hangatkan cache gambar setelah invoice dibuat/diedit. Berjalan setelah
+    | response terkirim (terminating callback), jadi admin tidak menunggu.
+    | Tidak butuh queue worker.
+    */
+    'warm_after_save' => env('INVOICE_WARM_AFTER_SAVE', true),
 ];

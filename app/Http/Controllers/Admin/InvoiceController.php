@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\User;
+use App\Services\InvoiceImageCache;
 use App\Services\InvoicePdfRenderer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -289,15 +290,19 @@ class InvoiceController extends Controller
     public function invoiceImage(string $token)
     {
         $order = Order::where('public_token', $token)->firstOrFail();
+        $doc = $this->docFromOrder($order);
 
-        $html = view('invoices.share', ['doc' => $this->docFromOrder($order)])->render();
+        // Render PNG = start Chrome headless tiap request (~5 detik+).
+        // Cache per order + isi dokumen supaya klik share berikutnya instan
+        // dan otomatis invalid saat invoice/setting berubah.
+        $image = app(InvoiceImageCache::class)->png($order, $doc);
 
-        $png = app(InvoicePdfRenderer::class)->screenshotPng($html);
-
-        return response($png, 200, [
+        return response($image['png'], 200, [
             'Content-Type'        => 'image/png',
             'Content-Disposition' => 'inline; filename="invoice-' . $order->no . '.png"',
             'Cache-Control'       => 'private, max-age=60',
+            // 'cache' = dari disk, 'chromium' = baru dirender.
+            'X-Invoice-Renderer'  => $image['cached'] ? 'cache' : InvoicePdfRenderer::RENDERER_CHROMIUM,
         ]);
     }
 
