@@ -442,8 +442,52 @@ window.Alpine = Alpine;
        BarcodeDetector bawaan browser dipakai kalau ada; kalau tidak,
        polyfill zbar-wasm dimuat on-demand supaya bundle utama tetap ringan.
        Hasilnya cuma nomor resi (kandidat barcode terbaik), bukan seluruh teks foto. */
-    window.jdReadResiBarcode = async function (file) {
-        if (!file) return '';
+    const JD_COURIER_LABELS = {
+        jne: 'JNE', jnt: 'J&T', sicepat: 'SiCepat', spx: 'SPX',
+        ninja: 'Ninja Xpress', anteraja: 'AnterAja', tiki: 'TIKI',
+        pos: 'POS Indonesia', lion: 'Lion Parcel', idexpress: 'ID Express',
+        paxel: 'Paxel', wahana: 'Wahana', sap: 'SAP Express',
+    };
+
+    // Pola resi yang umum dipakai ekspedisi Indonesia. Dipakai untuk memilih
+    // barcode yang paling mungkin nomor resi (bukan kode internal / barcode lain).
+    const JD_RESI_PATTERNS = [
+        { code: 'spx', re: /^SPX(ID)?[A-Z0-9]{8,}$/ },
+        { code: 'spx', re: /^TO[0-9A-Z]{8,}$/ },
+        { code: 'jnt', re: /^(JT|JP|JX|JZ|JD|JS)[0-9]{10,14}$/ },
+        { code: 'jne', re: /^(JNE|CGK)[A-Z0-9]{7,14}$/ },
+        { code: 'jne', re: /^(CM|TLJ|TKP)[0-9]{9,14}$/ },
+        { code: 'jne', re: /^[0-9]{15,16}$/ },
+        { code: 'sicepat', re: /^(00[0-9]{10}|SCP?[0-9A-Z]{8,})$/ },
+        { code: 'anteraja', re: /^(1[01]00[0-9]{10}|TSA[A-Z0-9]{7,})$/ },
+        { code: 'ninja', re: /^(NLIDAP|NVID|NV|NINJA)[0-9A-Z]{8,}$/ },
+        { code: 'tiki', re: /^(03|66)[0-9]{10}$/ },
+        { code: 'pos', re: /^(P[0-9]{10,14}|RR[0-9]{9}ID|POS[0-9A-Z]+)$/ },
+        { code: 'lion', re: /^(LP|99)[0-9]{9,14}$/ },
+        { code: 'idexpress', re: /^ID[0-9]{10,}$/ },
+        { code: 'paxel', re: /^PAXEL[0-9A-Z]+$/ },
+    ];
+
+    function jdCourierKey(value) {
+        const v = String(value || '').toLowerCase();
+        if (!v) return '';
+
+        const map = {
+            'j&t': 'jnt', jnt: 'jnt', jne: 'jne', sicepat: 'sicepat',
+            spx: 'spx', shopee: 'spx', ninja: 'ninja', anteraja: 'anteraja',
+            tiki: 'tiki', pos: 'pos', lion: 'lion', 'id express': 'idexpress',
+            idexpress: 'idexpress', paxel: 'paxel', wahana: 'wahana', sap: 'sap',
+        };
+
+        for (const [needle, code] of Object.entries(map)) {
+            if (v.includes(needle)) return code;
+        }
+
+        return '';
+    }
+
+    window.jdReadResiBarcode = async function (file, courierHint = '') {
+        if (!file) return null;
 
         try {
             let Detector = window.BarcodeDetector;
@@ -473,50 +517,65 @@ window.Alpine = Alpine;
             const detector = new Detector(formats.length ? { formats } : undefined);
             const codes = await detector.detect(file);
 
-            return jdPickResi(codes.map((c) => c.rawValue));
+            return jdPickResi(codes.map((c) => c.rawValue), courierHint);
         } catch (error) {
             console.error('[jdReadResiBarcode]', error);
-            return '';
+            return null;
         }
     };
 
-    function jdPickResi(values) {
+    function jdPickResi(values, courierHint = '') {
+        const hint = jdCourierKey(courierHint);
+
         const candidates = values
             .map((v) => String(v || '').trim().toUpperCase())
             .filter(Boolean)
             .map((v) => {
-                let score = 0;
-                if (/^[A-Z0-9-]{8,32}$/.test(v)) score += 2;
-                if (/[A-Z]/.test(v) && /\d/.test(v)) score += 2;
+                const match = JD_RESI_PATTERNS.find((p) => p.re.test(v));
+                let score = match ? 5 : 0;
+
+                // Kalau kurir pesanan sudah diketahui, barcode dengan pola
+                // kurir itu menang atas barcode lain di foto yang sama.
+                if (match && hint && match.code === hint) score += 5;
+
+                if (/^[A-Z0-9-]{8,32}$/.test(v)) score += 1;
+                if (/[A-Z]/.test(v) && /\d/.test(v)) score += 1;
                 if (/\d{6,}/.test(v)) score += 1;
-                if (/^(JNE|JT|SPX|NINJA|LP|ID|PAXEL|CGK|JP)/.test(v)) score += 2;
-                return { v, score };
+
+                return { value: v, courier: match?.code || '', score };
             })
             .sort((a, b) => b.score - a.score);
 
-        return candidates[0]?.score >= 2 ? candidates[0].v : '';
+        return candidates[0]?.score >= 2 ? candidates[0] : null;
     }
 
     window.jdResiPhotoPicked = async function (input) {
         const note = document.getElementById('resi-scan-note');
         const field = document.getElementById('resi-number');
+        const courierField = document.getElementById('resi-courier');
         const file = input.files?.[0];
 
         if (!file || !note || !field) return;
 
         note.textContent = 'Membaca barcode resi...';
-        const resi = await window.jdReadResiBarcode(file);
+        const picked = await window.jdReadResiBarcode(file, courierField?.value || '');
 
-        if (!resi) {
+        if (!picked) {
             note.textContent = 'Barcode tidak terbaca. Isi nomor resi manual ya.';
             return;
         }
 
         const previous = field.value.trim();
-        field.value = resi;
-        note.textContent = previous && previous !== resi
-            ? 'Resi terbaca: ' + resi + ' (mengganti isian lama ' + previous + ')'
-            : 'Resi terbaca: ' + resi;
+        field.value = picked.value;
+
+        if (picked.courier && courierField && !courierField.value.trim()) {
+            courierField.value = JD_COURIER_LABELS[picked.courier] || picked.courier.toUpperCase();
+        }
+
+        const label = picked.courier ? ' (' + (JD_COURIER_LABELS[picked.courier] || picked.courier) + ')' : '';
+        note.textContent = previous && previous !== picked.value
+            ? 'Resi terbaca: ' + picked.value + label + ' (mengganti isian lama ' + previous + ')'
+            : 'Resi terbaca: ' + picked.value + label;
     };
 
     /* ---- Bagikan gambar invoice ke WhatsApp ----

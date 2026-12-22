@@ -100,20 +100,23 @@ return [
     // Tebak ekspedisi dari awalan nomor resi (best-effort). Dipakai halaman
     // "Lacak Resi" (PHP ShippingEstimator + JS Alpine) dari satu sumber.
     'resi_prefixes' => [
-        'jne' => ['JNE', 'CGK'],
-        'jnt' => ['JT'],
-        'sicepat' => ['00'],
-        'spx' => ['SPX'],
-        'ninja' => ['NINJA'],
-        'anteraja' => ['1000'],
-        'idexpress' => ['ID'],
-        'lion' => ['LP'],
+        // Spesifik dulu supaya tidak tertangkap awalan yang lebih umum.
         'paxel' => ['PAXEL'],
+        'spx' => ['SPX', 'TO'],
+        'ninja' => ['NLIDAP', 'NVID', 'NINJA', 'NV'],
+        'anteraja' => ['1000', '1100', 'TSA'],
+        'sicepat' => ['SCP', 'SC', '00'],
+        'jnt' => ['JT', 'JP', 'JX', 'JZ', 'JD', 'JS'],
+        'jne' => ['JNE', 'CGK', 'CM', 'TLJ', 'TKP'],
+        'tiki' => ['03', '66'],
+        'pos' => ['RR', 'POS'],
+        'lion' => ['LP', '99'],
+        'idexpress' => ['ID'],
     ],
 
     // -------------------------------------------------------------------------
     // Tarif referensi per kg (berangkat dari Jakarta, paket ~1 kg, zona 1).
-    // Ini estimasi pasar 2025, bukan tarif resmi — pakai API di 'free_apis'
+    // Ini estimasi pasar 2025, bukan tarif resmi — sambungkan API ongkir
     // kalau butuh angka live per kecamatan.
     // -------------------------------------------------------------------------
     'couriers' => [
