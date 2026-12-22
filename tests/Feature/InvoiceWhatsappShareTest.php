@@ -19,17 +19,10 @@ class InvoiceWhatsappShareTest extends TestCase
 
     private Order $order;
 
-    private string $cacheDir;
-
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed();
-
-        // Isolasi cache gambar invoice per test supaya file render tidak
-        // menumpuk di storage asli dan setiap test mulai dari cache kosong.
-        $this->cacheDir = storage_path('app/testing/invoice-cache-'.uniqid());
-        config(['invoice.image_cache_path' => $this->cacheDir]);
 
         $this->admin = User::where('role', 'admin')->firstOrFail();
 
@@ -54,12 +47,6 @@ class InvoiceWhatsappShareTest extends TestCase
             'unit' => 'pcs',
             'subtotal' => 200000,
         ]);
-    }
-
-    protected function tearDown(): void
-    {
-        File::deleteDirectory($this->cacheDir);
-        parent::tearDown();
     }
 
     /**
@@ -118,7 +105,7 @@ class InvoiceWhatsappShareTest extends TestCase
         $this->assertSame(2, $renderer->calls);
 
         // Versi lama dipangkas: satu gambar cache per order.
-        $this->assertCount(1, File::files($this->cacheDir));
+        $this->assertCount(1, File::files($this->invoiceCacheDir));
     }
 
     public function test_invoice_image_cache_is_invalidated_when_settings_change(): void
