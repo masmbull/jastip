@@ -38,6 +38,68 @@
         </x-card>
     </div>
 
+    {{-- Resi & bukti drop-off: foto nota kurir, bukan cuma nomor resi. --}}
+    <x-card class="animate-fade-up" style="animation-delay: 120ms">
+        <x-admin-section-title icon="truck" title="Resi & Bukti Drop-off" />
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2">
+                @if($order->resi_photo_url)
+                    <figure class="border-2 border-[#141414] dark:border-[#FAF6EF] rounded-[10px] overflow-hidden bg-white dark:bg-[#1E1E1E]">
+                        <img src="{{ $order->resi_photo_url }}" alt="Foto resi {{ $order->order_number }}"
+                             class="w-full max-h-80 object-contain bg-[#F8FAFC]">
+                        <figcaption class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+                            <span class="font-bold text-[#1E293B] dark:text-[#f1f5f9]">
+                                {{ $order->resi ?: 'Resi belum diisi' }}
+                                @if($order->courier) · {{ $order->courier }} @endif
+                                @if($order->resi_photo_uploaded_at) · {{ $order->resi_photo_uploaded_at->format('d M Y H:i') }} @endif
+                            </span>
+                            <form method="POST" action="{{ route('admin.packing.resi-photo.destroy', $order) }}"
+                                  data-confirm="Hapus foto resi ini?">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="inline-flex items-center gap-1 font-bold text-[#991B1B] dark:text-[#FECACA] hover:underline">
+                                    <x-icon name="trash" class="w-4 h-4" /> Hapus
+                                </button>
+                            </form>
+                        </figcaption>
+                    </figure>
+                @else
+                    <x-empty-state icon="truck" title="Belum ada foto resi">
+                        Foto nota/resi dari kurir setelah paket di-drop off. Nomor resi saja tidak cukup sebagai bukti.
+                    </x-empty-state>
+                @endif
+            </div>
+
+            <form method="POST" action="{{ route('admin.packing.resi.store', $order) }}" enctype="multipart/form-data" class="space-y-3">
+                @csrf
+                <div>
+                    <label for="resi-number" class="block text-sm font-bold mb-1">No. Resi *</label>
+                    <input id="resi-number" type="text" name="resi" value="{{ old('resi', $order->resi) }}" required
+                           placeholder="Contoh: JNE1234567890"
+                           class="nb-input w-full px-3 py-2 text-sm @error('resi') border-[#991B1B]! @enderror">
+                    @error('resi') <p class="text-xs font-bold text-[#991B1B] dark:text-[#FECACA] mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="resi-courier" class="block text-sm font-bold mb-1">Kurir</label>
+                    <input id="resi-courier" type="text" name="courier" value="{{ old('courier', $order->courier) }}"
+                           placeholder="JNE / J&T / SiCepat"
+                           class="nb-input w-full px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="nb-btn relative overflow-hidden px-3 py-3 text-sm bg-[#FFC800] text-[#141414] cursor-pointer w-full justify-center">
+                        <x-icon name="camera" class="w-4 h-4" /> Ambil / Pilih Foto Resi
+                        <input type="file" name="resi_photo" capture="environment"
+                               accept="image/jpeg,image/jpg,image/png,image/webp"
+                               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    </label>
+                    <p class="mt-1 text-xs text-[#64748B] dark:text-[#cbd5e1]">JPG/PNG/WEBP, maks. 5MB. {{ $order->resi_photo_path ? 'Kosongkan kalau tidak mau ganti foto.' : 'Foto wajib diunggah.' }}</p>
+                    @error('resi_photo') <p class="text-xs font-bold text-[#991B1B] dark:text-[#FECACA] mt-1">{{ $message }}</p> @enderror
+                </div>
+                <x-btn type="submit" variant="brand" icon="upload">Simpan Resi & Foto</x-btn>
+            </form>
+        </div>
+    </x-card>
+
     <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
 
         {{-- Foto packing --}}

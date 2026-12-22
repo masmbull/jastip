@@ -278,6 +278,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/packing', [PackingController::class, 'index'])->name('packing.index');
         Route::delete('/packing/foto/{packingPhoto}', [PackingController::class, 'destroyPhoto'])->name('packing.photos.destroy');
         Route::post('/packing/{order}/foto', [PackingController::class, 'storePhotos'])->name('packing.photos.store');
+        Route::post('/packing/{order}/resi', [PackingController::class, 'storeResi'])->name('packing.resi.store');
+        Route::delete('/packing/{order}/resi-foto', [PackingController::class, 'destroyResiPhoto'])->name('packing.resi-photo.destroy');
         Route::post('/packing/{order}/terkirim', [PackingController::class, 'markSent'])->name('packing.mark-sent');
         Route::get('/packing/{order}', [PackingController::class, 'show'])->name('packing.show');
 

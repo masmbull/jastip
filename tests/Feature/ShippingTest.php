@@ -100,6 +100,21 @@ class ShippingTest extends TestCase
         }
     }
 
+    public function test_every_courier_tracking_page_is_an_official_url(): void
+    {
+        foreach ((new ShippingEstimator)->couriers() as $courier) {
+            if (! ($courier['tracking'] ?? false)) {
+                continue;
+            }
+
+            $url = (string) ($courier['tracking_page'] ?? '');
+
+            $this->assertNotSame('', $url, "{$courier['code']} harus punya tracking_page");
+            $this->assertNotFalse(filter_var($url, FILTER_VALIDATE_URL), "{$courier['code']} tracking_page bukan URL valid");
+            $this->assertStringNotContainsString('cekresi', strtolower($url), "{$courier['code']} tidak boleh pakai aggregator");
+        }
+    }
+
     public function test_resi_tab_renders_auto_detect_payload(): void
     {
         $this->get(route('shipping.index'))

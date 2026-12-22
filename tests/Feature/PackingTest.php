@@ -225,6 +225,65 @@ class PackingTest extends TestCase
         $this->assertSame(0, $order->packingPhotos()->count());
     }
 
+    /* ---- Foto resi / bukti drop-off ---- */
+
+    public function test_admin_can_upload_resi_number_and_photo(): void
+    {
+        Storage::fake('public');
+        $order = $this->makeOrder();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.packing.resi.store', $order), [
+                'resi' => 'JNE1234567890',
+                'courier' => 'JNE',
+                'resi_photo' => UploadedFile::fake()->image('resi.jpg', 600, 800),
+            ])
+            ->assertRedirect(route('admin.packing.show', $order));
+
+        $order->refresh();
+
+        $this->assertSame('JNE1234567890', $order->resi);
+        $this->assertSame('JNE', $order->courier);
+        $this->assertNotNull($order->resi_photo_path);
+        $this->assertNotNull($order->resi_photo_uploaded_at);
+        Storage::disk('public')->assertExists($order->resi_photo_path);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.packing.show', $order))
+            ->assertOk()
+            ->assertSee('Resi & Bukti Drop-off')
+            ->assertSee('JNE1234567890');
+    }
+
+    public function test_resi_photo_is_required_when_none_exists(): void
+    {
+        $order = $this->makeOrder();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.packing.resi.store', $order), ['resi' => 'JNE123'])
+            ->assertSessionHasErrors('resi_photo');
+    }
+
+    public function test_admin_can_delete_resi_photo(): void
+    {
+        Storage::fake('public');
+        $order = $this->makeOrder([
+            'resi' => 'JNE123',
+            'resi_photo_path' => 'resi-photos/lama.jpg',
+            'resi_photo_uploaded_at' => now(),
+        ]);
+        Storage::disk('public')->put('resi-photos/lama.jpg', 'bytes');
+
+        $this->actingAs($this->admin)
+            ->delete(route('admin.packing.resi-photo.destroy', $order))
+            ->assertRedirect(route('admin.packing.show', $order));
+
+        $order->refresh();
+        $this->assertNull($order->resi_photo_path);
+        $this->assertNull($order->resi_photo_uploaded_at);
+        Storage::disk('public')->assertMissing('resi-photos/lama.jpg');
+    }
+
     /* ---- Penanda "sudah dikirim" ---- */
 
     public function test_mark_sent_records_timestamp(): void

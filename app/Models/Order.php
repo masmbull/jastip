@@ -21,6 +21,8 @@ class Order extends Model
         'district',
         'village',
         'resi',
+        'resi_photo_path',
+        'resi_photo_uploaded_at',
         'courier',
         'shipped_at',
         'payment_method',
@@ -55,6 +57,7 @@ class Order extends Model
             'total' => 'integer',
             'paid_at' => 'datetime',
             'shipped_at' => 'datetime',
+            'resi_photo_uploaded_at' => 'datetime',
             'wa_invoice_sent_at' => 'datetime',
             'packing_sent_at' => 'datetime',
         ];
@@ -181,6 +184,18 @@ class Order extends Model
     public function getPublicPdfUrlAttribute(): ?string
     {
         return $this->public_token ? route('invoice.public', ['token' => $this->public_token]) : null;
+    }
+
+    /**
+     * URL foto bukti drop-off (resi/nota kurir), kalau sudah diunggah.
+     */
+    public function getResiPhotoUrlAttribute(): ?string
+    {
+        if (! $this->resi_photo_path) {
+            return null;
+        }
+
+        return media_url($this->resi_photo_path) ?? asset('storage/'.$this->resi_photo_path);
     }
 
     /**

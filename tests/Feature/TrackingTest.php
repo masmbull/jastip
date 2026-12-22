@@ -25,18 +25,20 @@ class TrackingTest extends TestCase
             'customer_address' => 'Jl. Lacak No. 1, Jakarta',
             'shipping_method' => 'JNE Reguler',
             'courier' => 'JNE',
-            'resi' => 'JNE123456789',
+            'resi' => '9876543210',
             'subtotal' => 100000,
             'shipping_cost' => 0,
             'total' => 100000,
             'status' => Order::STATUS_SHIPPED,
         ]);
 
-        $this->get(route('tracking.index', ['resi' => 'JNE123456789']))
+        $this->get(route('tracking.index', ['resi' => '9876543210']))
             ->assertOk()
             ->assertSee('Pesanan ditemukan')
             ->assertSee($order->order_number)
             ->assertSee('Dikirim')
+            // Awalan resi tidak dikenali, jadi kurir diambil dari data pesanan.
+            ->assertSee('Halaman Resmi JNE Express')
             ->assertDontSee('CekResi');
     }
 
