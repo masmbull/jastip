@@ -440,7 +440,7 @@ window.Alpine = Alpine;
 
     /* ---- Baca barcode resi dari foto (menu Packing) ----
        BarcodeDetector bawaan browser dipakai kalau ada; kalau tidak,
-       polyfill zbar-wasm dimuat on-demand supaya bundle utama tetap ringan.
+       polyfill zxing-wasm dimuat on-demand supaya bundle utama tetap ringan.
        Hasilnya cuma nomor resi (kandidat barcode terbaik), bukan seluruh teks foto. */
     const JD_COURIER_LABELS = {
         jne: 'JNE', jnt: 'J&T', sicepat: 'SiCepat', spx: 'SPX',
@@ -486,36 +486,84 @@ window.Alpine = Alpine;
         return '';
     }
 
+    // Detector di-cache per halaman: modul 50KB + WASM 959KB hanya dimuat
+    // sekali, tidak setiap kali foto dipilih.
+    let jdResiDetectorPromise = null;
+
+    async function jdGetResiDetector() {
+        if (!jdResiDetectorPromise) {
+            jdResiDetectorPromise = (async () => {
+                let Detector = window.BarcodeDetector;
+
+                if (!Detector) {
+                    const mod = await import('barcode-detector/ponyfill');
+
+                    // WASM zxing disajikan dari server sendiri (public/vendor/zxing),
+                    // bukan CDN, supaya tetap jalan offline dan lolos CSP.
+                    mod.prepareZXingModule?.({
+                        overrides: {
+                            locateFile: (path, prefix) => path.endsWith('.wasm')
+                                ? '/vendor/zxing/zxing_reader.wasm'
+                                : prefix + path,
+                        },
+                    });
+
+                    Detector = mod.BarcodeDetector;
+                }
+
+                const supported = typeof Detector.getSupportedFormats === 'function'
+                    ? await Detector.getSupportedFormats()
+                    : [];
+                const formats = ['code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code', 'data_matrix', 'pdf417']
+                    .filter((f) => !supported.length || supported.includes(f));
+
+                return new Detector(formats.length ? { formats } : undefined);
+            })().catch((error) => {
+                jdResiDetectorPromise = null;
+                throw error;
+            });
+        }
+
+        return jdResiDetectorPromise;
+    }
+
+    /**
+     * Foto HP bisa 12MP; barcode tetap terbaca di 1600px, tapi WASM tidak
+     * perlu memproses puluhan juta piksel (hemat memori & waktu di HP).
+     */
+    async function jdShrinkResiImage(file, maxSide = 1600) {
+        if (!window.createImageBitmap) return file;
+
+        try {
+            const bitmap = await createImageBitmap(file);
+            const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+
+            if (scale >= 1) {
+                bitmap.close?.();
+                return file;
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(bitmap.width * scale);
+            canvas.height = Math.round(bitmap.height * scale);
+            canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close?.();
+
+            return await new Promise((resolve) => {
+                canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.9);
+            });
+        } catch {
+            return file;
+        }
+    }
+
     window.jdReadResiBarcode = async function (file, courierHint = '') {
         if (!file) return null;
 
         try {
-            let Detector = window.BarcodeDetector;
-
-            if (!Detector) {
-                const mod = await import('barcode-detector/ponyfill');
-
-                // WASM zxing disajikan dari server sendiri (public/vendor/zxing),
-                // bukan CDN, supaya tetap jalan offline dan lolos CSP.
-                mod.prepareZXingModule?.({
-                    overrides: {
-                        locateFile: (path, prefix) => path.endsWith('.wasm')
-                            ? '/vendor/zxing/zxing_reader.wasm'
-                            : prefix + path,
-                    },
-                });
-
-                Detector = mod.BarcodeDetector;
-            }
-
-            const supported = typeof Detector.getSupportedFormats === 'function'
-                ? await Detector.getSupportedFormats()
-                : [];
-            const formats = ['code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code', 'data_matrix', 'pdf417']
-                .filter((f) => !supported.length || supported.includes(f));
-
-            const detector = new Detector(formats.length ? { formats } : undefined);
-            const codes = await detector.detect(file);
+            const detector = await jdGetResiDetector();
+            const source = await jdShrinkResiImage(file);
+            const codes = await detector.detect(source);
 
             return jdPickResi(codes.map((c) => c.rawValue), courierHint);
         } catch (error) {

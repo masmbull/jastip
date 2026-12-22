@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "node_modules/html2canvas/dist/html2canvas.js": {
-    "file": "assets/html2canvas-BGXuU-Us.js",
+    "file": "assets/html2canvas-Ofd5qm8b.js",
     "name": "html2canvas",
     "src": "node_modules/html2canvas/dist/html2canvas.js",
     "isDynamicEntry": true,
@@ -24,7 +24,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BjbV_2mB.js",
+    "file": "assets/app-CMlgmjYB.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
