@@ -184,7 +184,7 @@ class Order extends Model
     }
 
     /**
-     * URL lacak resi (agregator cekresi) bila resi tersedia.
+     * URL lacak resi milik sendiri (bukan aggregator pihak ketiga).
      */
     public function getTrackingUrlAttribute(): ?string
     {
@@ -192,9 +192,7 @@ class Order extends Model
             return null;
         }
 
-        $tpl = config('ekspedisi.tracking_aggregator.url', 'https://cekresi.com/?noresi=%s');
-
-        return sprintf($tpl, urlencode($this->resi));
+        return route('tracking.index', ['resi' => $this->resi]);
     }
 
     public function getStatusLabelAttribute(): string

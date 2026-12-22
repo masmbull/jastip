@@ -30,7 +30,6 @@
             'kalkulator' => 'Kalkulator Ongkir',
             'ekspedisi' => 'Daftar Ekspedisi',
             'resi' => 'Lacak Resi',
-            'api' => 'API Gratis',
         ] as $key => $label)
             <button type="button" @click="tab = '{{ $key }}'" role="tab" :aria-selected="tab === '{{ $key }}'"
                     :class="tab === '{{ $key }}' ? 'border-[#06B6D4] text-[#141414] dark:text-[#FAF6EF]' : 'border-transparent text-[#64748B] dark:text-[#cbd5e1] hover:text-[#141414] dark:text-[#FAF6EF]'"
@@ -309,7 +308,6 @@
     {{-- ================= LACAK RESI ================= --}}
     <section x-show="tab === 'resi'" x-cloak>
         @php
-            $aggregator = config('ekspedisi.tracking_aggregator');
             $resiPrefixes = config('ekspedisi.resi_prefixes', []);
             $trackingCouriers = collect($couriers)->map(fn ($c) => [
                 'code' => $c['code'],
@@ -325,15 +323,16 @@
                 code: {{ Js::from($trackingCouriers[0]['code'] ?? 'jne') }},
                 couriers: {{ Js::from($trackingCouriers) }},
                 prefixes: {{ Js::from($resiPrefixes) }},
-                agg: {{ Js::from($aggregator['url']) }},
-                aggName: {{ Js::from($aggregator['name']) }},
                 autoDetected: false,
                 get selected() { return this.couriers.find(c => c.code === this.code) || this.couriers[0] },
                 get clean() { return this.awb.trim().replace(/\s+/g, '') },
                 get ready() { return this.clean.length >= 6 },
-                get aggregatorUrl() { return this.agg.replace('%s', encodeURIComponent(this.clean)) },
+                get internalUrl() {
+                    return '{{ route('tracking.index') }}?resi=' + encodeURIComponent(this.clean)
+                        + '&courier=' + encodeURIComponent(this.code);
+                },
                 get directUrl() {
-                    const t = (this.selected && this.selected.query) ? this.selected.query : this.agg;
+                    const t = (this.selected && this.selected.query) ? this.selected.query : (this.selected ? this.selected.page : '#');
                     return t.replace('%s', encodeURIComponent(this.clean));
                 },
                 detect() {
@@ -348,8 +347,8 @@
              }">
             <h2 class="text-xl font-bold text-[#1E293B] dark:text-[#f1f5f9]">Lacak Resi Pengiriman</h2>
             <p class="mt-2 text-sm text-[#64748B] dark:text-[#cbd5e1] max-w-3xl">
-                Masukkan nomor resi, pilih ekspedisi, lalu lacak langsung ke halaman resmi kurir atau lewat aggregator
-                {{ $aggregator['name'] }}. Resi kamu juga bisa ditanyakan ke admin lewat WhatsApp.
+                Masukkan nomor resi, pilih ekspedisi. Kalau pesananmu dibuat di website ini, statusnya langsung tampil
+                di halaman lacak kami; kalau tidak, buka halaman resmi kurir. Resi juga bisa ditanyakan ke admin lewat WhatsApp.
             </p>
 
             <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -376,83 +375,23 @@
             </div>
 
             <div class="mt-6 flex flex-wrap gap-3">
-                <a :href="ready ? directUrl : '#'" target="_blank" rel="noopener noreferrer"
+                <a :href="ready ? internalUrl : '#'"
                    :class="ready ? 'bg-orange-500 hover:bg-orange-600 text-white' : 'bg-[#F1F5F9] dark:bg-[#2e323b] text-[#64748B] dark:text-[#cbd5e1] pointer-events-none'"
                    class="inline-flex items-center min-h-[44px] px-5 py-2.5 font-semibold rounded-full text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-300">
-                    Lacak Sekarang
+                    Lacak di Website
                 </a>
-                <a :href="ready ? aggregatorUrl : '#'" target="_blank" rel="noopener noreferrer"
+                <a :href="ready ? directUrl : '#'" target="_blank" rel="noopener noreferrer"
                    :class="ready ? 'border-orange-300 text-[#141414] dark:text-[#FAF6EF] hover:bg-orange-50 dark:hover:bg-orange-500/10' : 'border-[#E2E8F0] dark:border-[#404854] text-[#64748B] dark:text-[#cbd5e1] pointer-events-none'"
                    class="inline-flex items-center min-h-[44px] px-5 py-2.5 bg-white dark:bg-[#2e323b] border font-semibold rounded-full text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-300">
-                    Cek via <span x-text="aggName" class="ml-1"></span>
-                </a>
-                <a :href="selected ? selected.page : '#'" target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center min-h-[44px] px-5 py-2.5 bg-white dark:bg-[#2e323b] border border-[#E2E8F0] dark:border-[#404854] text-[#64748B] dark:text-[#cbd5e1] hover:border-orange-300 hover:text-[#141414] dark:text-[#FAF6EF] font-semibold rounded-full text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-300">
                     Halaman Resmi <span x-text="selected ? selected.name : ''" class="ml-1"></span>
                 </a>
+                <a href="{{ whatsapp_url((string) setting('whatsapp', ''), 'Halo, saya mau tanya soal resi') }}" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center min-h-[44px] px-5 py-2.5 bg-white dark:bg-[#2e323b] border border-[#E2E8F0] dark:border-[#404854] text-[#64748B] dark:text-[#cbd5e1] hover:border-orange-300 hover:text-[#141414] dark:text-[#FAF6EF] font-semibold rounded-full text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-300">
+                    Tanya Admin
+                </a>
             </div>
         </div>
     </section>
 
-    {{-- ================= API GRATIS ================= --}}
-    <section x-show="tab === 'api'" x-cloak>
-        <div class="bg-white dark:bg-[#23252b] rounded-2xl border border-[#E2E8F0] dark:border-[#404854] p-6 sm:p-8 transition-colors">
-            <h2 class="text-xl font-bold text-[#1E293B] dark:text-[#f1f5f9]">API Gratis untuk Ongkir &amp; Lacak Resi</h2>
-            <p class="mt-2 text-sm text-[#64748B] dark:text-[#cbd5e1] max-w-3xl">
-                Halaman ini sudah jalan tanpa API, estimasi memakai tarif referensi pasar di
-                <code class="text-xs bg-[#F1F5F9] dark:bg-[#2e323b] px-1.5 py-0.5 rounded text-[#64748B] dark:text-[#cbd5e1]">config/ekspedisi.php</code>.
-                Kalau butuh tarif live sampai level kecamatan atau lacak resi otomatis di dalam website,
-                berikut opsi gratis/murah yang paling praktis dipakai bareng Laravel.
-            </p>
-
-            <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-                @foreach($freeApis as $api)
-                    <article class="rounded-xl border border-[#E2E8F0] dark:border-[#404854] p-5 hover:border-orange-300 transition-colors">
-                        <div class="flex items-start justify-between gap-3">
-                            <a href="{{ $api['url'] }}" target="_blank" rel="noopener noreferrer"
-                               class="font-bold text-[#1E293B] dark:text-[#f1f5f9] hover:text-[#141414] dark:text-[#FAF6EF] transition-colors focus:outline-none focus:ring-2 focus:ring-orange-300 rounded">
-                                {{ $api['name'] }}
-                            </a>
-                            <x-badge tone="brand" class="shrink-0">{{ $api['kind'] }}</x-badge>
-                        </div>
-
-                        <dl class="mt-4 space-y-2 text-sm">
-                            <div>
-                                <dt class="text-xs uppercase tracking-wide text-[#64748B] dark:text-[#cbd5e1]">Gratis?</dt>
-                                <dd class="text-emerald-700 dark:text-emerald-300 font-medium">{{ $api['free'] }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-xs uppercase tracking-wide text-[#64748B] dark:text-[#cbd5e1]">Cakupan</dt>
-                                <dd class="text-[#64748B] dark:text-[#cbd5e1]">{{ $api['covers'] }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-xs uppercase tracking-wide text-[#64748B] dark:text-[#cbd5e1]">Catatan</dt>
-                                <dd class="text-[#64748B] dark:text-[#cbd5e1]">{{ $api['notes'] }}</dd>
-                            </div>
-                        </dl>
-
-                        <a href="{{ $api['url'] }}" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center gap-1 mt-4 text-xs font-semibold text-[#141414] dark:text-[#FAF6EF] dark:text-[#141414] dark:text-[#FAF6EF] hover:underline focus:outline-none focus:ring-2 focus:ring-orange-300 rounded">
-                            Buka dokumentasi <x-icon name="arrow-right" class="w-4 h-4" />
-                        </a>
-                    </article>
-                @endforeach
-            </div>
-
-            <div class="mt-8 rounded-xl bg-[#F8FAFC] dark:bg-[#2e323b] border border-[#E2E8F0] dark:border-[#404854] p-5">
-                <h3 class="font-bold text-[#1E293B] dark:text-[#f1f5f9]">Cara menyambungkan tarif live (opsional)</h3>
-                <ol class="mt-3 text-sm text-[#64748B] dark:text-[#cbd5e1] space-y-2 list-decimal list-inside">
-                    <li>Daftar salah satu penyedia di atas (api.co.id, RajaOngkir Komerce, atau Biteship sandbox).</li>
-                    <li>Simpan API key di <code class="text-xs bg-white dark:bg-[#23252b] px-1.5 py-0.5 rounded border border-[#E2E8F0] dark:border-[#404854] text-[#64748B] dark:text-[#cbd5e1]">.env</code>, contoh: <code class="text-xs bg-white dark:bg-[#23252b] px-1.5 py-0.5 rounded border border-[#E2E8F0] dark:border-[#404854] text-[#64748B] dark:text-[#cbd5e1]">ONGKIR_API_KEY=xxxx</code>.</li>
-                    <li>Ganti isi <code class="text-xs bg-white dark:bg-[#23252b] px-1.5 py-0.5 rounded border border-[#E2E8F0] dark:border-[#404854] text-[#64748B] dark:text-[#cbd5e1]">ShippingEstimator::estimateAll()</code> agar memanggil API, lalu simpan respons ke cache 6-12 jam.</li>
-                    <li>Nomor WhatsApp admin di semua tombol Chat Admin diambil dari pengaturan <code class="text-xs bg-white dark:bg-[#23252b] px-1.5 py-0.5 rounded border border-[#E2E8F0] dark:border-[#404854] text-[#64748B] dark:text-[#cbd5e1]">setting('whatsapp')</code>, jadi tidak perlu ubah kode.</li>
-                </ol>
-            </div>
-
-            <p class="mt-4 text-xs text-[#64748B] dark:text-[#cbd5e1]">
-                Data API &amp; tarif diperbarui terakhir: September 2026. Selalu cek ulang tarif resmi sebelum dipakai menagih pembeli.
-            </p>
-        </div>
-    </section>
 </div>
 @endsection

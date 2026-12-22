@@ -106,7 +106,8 @@ class ShippingTest extends TestCase
             ->assertOk()
             ->assertSee('Lacak Resi')
             ->assertSee('prefixes', false) // Alpine payload present
-            ->assertSee('CekResi', false);
+            ->assertSee(route('tracking.index'), false)
+            ->assertDontSee('CekResi', false);
     }
 
     public function test_refresh_defaults_to_local_estimator_without_api_key(): void

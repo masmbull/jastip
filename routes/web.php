@@ -38,6 +38,7 @@ use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -63,6 +64,8 @@ Route::get('/kategori/{category:slug}', [CategoryController::class, 'show'])->na
 Route::get('/ongkir', [ShippingController::class, 'index'])->name('shipping.index');
 // Endpoint JSON read-only (tanpa CSRF) untuk hitung ongkir via JS/AJAX.
 Route::get('/ongkir/check', [ShippingController::class, 'check'])->name('shipping.check');
+// Lacak resi milik sendiri: status pesanan dari database, tanpa aggregator.
+Route::get('/lacak-resi', [TrackingController::class, 'index'])->name('tracking.index');
 
 // Cart / Titipan Routes
 Route::get('/titipan', [CartController::class, 'index'])->name('cart.index');

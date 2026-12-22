@@ -7,7 +7,7 @@
     $instagram = setting('instagram', 'nitipdiend');
     $tiktok = setting('tiktok', 'nitipdiend');
     $email = setting('email', 'hello@nitipdiend.com');
-    $address = setting('address', 'Jl. Contoh No. 1, Jakarta, Indonesia');
+    $address = 'Jakarta Barat, ID';
     $footerText = setting('footer_text', '© ' . date('Y') . ' ' . $brandName . '. Jastip lokal Indonesia.');
 @endphp
 

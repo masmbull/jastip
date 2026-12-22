@@ -3,109 +3,117 @@
 @section('title', 'Kontak')
 
 @section('content')
-<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-    <div class="text-center mb-12">
-        <h1 class="text-3xl md:text-4xl font-bold text-[#1E293B] dark:text-[#f1f5f9] mb-3">Kontak</p>
-        <p class="text-[#64748B] dark:text-[#cbd5e1] text-lg">Kirim pesan atau hubungi kami langsung melalui WhatsApp.</p>
-    </div>
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <header class="mb-8 sm:mb-10">
+        <span class="nb-badge bg-[#FFC800] text-[#141414]">KONTAK</span>
+        <h1 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight mt-3 text-[#141414] dark:text-[#FAF6EF]">
+            Mau nitip atau tanya dulu?
+        </h1>
+        <p class="mt-3 max-w-2xl text-base sm:text-lg font-medium text-[#475569] dark:text-[#D6D3D1]">
+            Paling cepat lewat WhatsApp. Bisa juga isi form singkat di bawah, lalu lanjutkan dari WhatsApp.
+        </p>
+    </header>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {{-- Contact Info --}}
-        <div class="nb-card space-y-6">
-            <h2 class="text-xl font-bold text-[#1E293B] dark:text-[#f1f5f9]">Cara Menghubungi Kami</h2>
+        <section class="nb-card p-5 sm:p-7 space-y-6">
+            <h2 class="font-display text-2xl font-extrabold text-[#141414] dark:text-[#FAF6EF]">Hubungi Kami</h2>
 
             <div class="flex items-start gap-4">
-                <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-500/20 rounded-full flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-300" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.94 11.94 0 0012 0a11.96 11.96 0 00-8.44 20.73l-2.53 7.55 7.67-2.08A11.88 11.88 0 0012 24c6.62 0 12-5.38 12-12 0-3.21-1.25-6.21-3.48-8.42z" /></svg>
-                </div>
+                <span class="w-11 h-11 shrink-0 rounded-[10px] border-2 border-[#141414] dark:border-[#FAF6EF] bg-[#FFC800] text-[#141414] flex items-center justify-center">
+                    <x-icon name="chat" class="w-5 h-5" stroke="2" />
+                </span>
                 <div class="min-w-0">
-                    <h3 class="font-semibold text-[#1E293B] dark:text-[#f1f5f9] mb-1">WhatsApp (Paling Cepat)</h3>
-                    <p class="text-[#64748B] dark:text-[#cbd5e1] text-sm">Hubungi kami langsung via WhatsApp. Admin akan membalas dalam beberapa menit.</p>
+                    <h3 class="font-black text-[#141414] dark:text-[#FAF6EF]">WhatsApp (paling cepat)</h3>
+                    <p class="text-sm font-medium text-[#475569] dark:text-[#D6D3D1] mt-1">Admin biasanya membalas dalam beberapa menit di jam operasional.</p>
                     <a href="{{ whatsapp_url(setting('whatsapp', '6285123456789'), 'Halo, saya ingin bertanya tentang jastip') }}"
                        target="_blank" rel="noopener noreferrer"
-                       class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium rounded-full mt-3 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-300 transition-colors">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.94 11.94 0 0012 0a11.96 11.96 0 00-8.44 20.73l-2.53 7.55 7.67-2.08A11.88 11.88 0 0012 24c6.62 0 12-5.38 12-12 0-3.21-1.25-6.21-3.48-8.42z" /></svg>
+                       class="nb-btn inline-flex items-center gap-2 mt-3 px-4 py-2.5 min-h-[44px] bg-[#FFC800] text-[#141414] text-sm">
+                        <x-icon name="chat" class="w-4 h-4" stroke="2" />
                         Chat via WhatsApp
                     </a>
                 </div>
             </div>
 
             <div class="flex items-start gap-4">
-                <div class="w-12 h-12 bg-[#1E293B] dark:bg-[#2e323b] rounded-full flex items-center justify-center shrink-0">
-                    <x-icon name="envelope" class="w-6 h-6 text-white dark:text-[#cbd5e1]" />
-                </div>
+                <span class="w-11 h-11 shrink-0 rounded-[10px] border-2 border-[#141414] dark:border-[#FAF6EF] bg-white dark:bg-[#262626] text-[#141414] dark:text-[#FAF6EF] flex items-center justify-center">
+                    <x-icon name="envelope" class="w-5 h-5" stroke="2" />
+                </span>
                 <div class="min-w-0">
-                    <h3 class="font-semibold text-[#1E293B] dark:text-[#f1f5f9] mb-1">Email</h3>
+                    <h3 class="font-black text-[#141414] dark:text-[#FAF6EF]">Email</h3>
                     <a href="mailto:{{ setting('email', 'hello@nitipdiend.com') }}"
-                       class="text-[#141414] dark:text-[#FAF6EF] dark:text-[#141414] dark:text-[#FAF6EF] hover:underline text-sm break-all">{{ setting('email', 'hello@nitipdiend.com') }}</a>
+                       class="text-sm font-medium text-[#475569] dark:text-[#D6D3D1] hover:underline break-all">
+                        {{ setting('email', 'hello@nitipdiend.com') }}
+                    </a>
                 </div>
             </div>
 
             <div class="flex items-start gap-4">
-                <div class="w-12 h-12 bg-orange-100 dark:bg-orange-500/20 rounded-flex items-center justify-center shrink-0">
-                    <x-icon name="map-pin" class="w-6 h-6 text-[#141414] dark:text-[#FAF6EF] dark:text-[#141414] dark:text-[#FAF6EF]" />
-                </div>
+                <span class="w-11 h-11 shrink-0 rounded-[10px] border-2 border-[#141414] dark:border-[#FAF6EF] bg-white dark:bg-[#262626] text-[#141414] dark:text-[#FAF6EF] flex items-center justify-center">
+                    <x-icon name="map-pin" class="w-5 h-5" stroke="2" />
+                </span>
                 <div class="min-w-0">
-                    <h3 class="font-semibold text-[#1E293B] dark:text-[#f1f5f9] mb-1">Alamat</h3>
-                    <p class="text-[#64748B] dark:text-[#cbd5e1] text-sm">{{ setting('address', 'Jl. Contoh No. 1, Jakarta, Indonesia') }}</p>
+                    <h3 class="font-black text-[#141414] dark:text-[#FAF6EF]">Lokasi</h3>
+                    <p class="text-sm font-medium text-[#475569] dark:text-[#D6D3D1]">{{ setting('address') ?: 'Jakarta Barat, ID' }}</p>
                 </div>
             </div>
 
             <div class="flex items-start gap-4">
-                <div class="w-12 h-12 bg-orange-100 dark:bg-orange-500/20 rounded-full flex items-center justify-center shrink-0">
-                    <x-icon name="clock" class="w-6 h-6 text-[#141414] dark:text-[#FAF6EF] dark:text-[#141414] dark:text-[#FAF6EF]" />
-                </div>
+                <span class="w-11 h-11 shrink-0 rounded-[10px] border-2 border-[#141414] dark:border-[#FAF6EF] bg-white dark:bg-[#262626] text-[#141414] dark:text-[#FAF6EF] flex items-center justify-center">
+                    <x-icon name="clock" class="w-5 h-5" stroke="2" />
+                </span>
                 <div class="min-w-0">
-                    <h3 class="font-semibold text-[#1E293B] dark:text-[#f1f5f9] mb-1">Jam Operasional</h3>
-                    <p class="text-[#64748B] dark:text-[#cbd5e1] text-sm">Senin - Sabtu, 09:00 - 21:00 WIB</p>
-                    <p class="text-[#64748B] dark:text-[#cbd5e1] text-sm mt-1">Minggu: Libur (kecuali hari besar)</p>
+                    <h3 class="font-black text-[#141414] dark:text-[#FAF6EF]">Jam Operasional</h3>
+                    <p class="text-sm font-medium text-[#475569] dark:text-[#D6D3D1]">Senin - Sabtu, 09:00 - 21:00 WIB</p>
+                    <p class="text-sm font-medium text-[#475569] dark:text-[#D6D3D1] mt-1">Minggu: Libur (kecuali hari besar)</p>
                 </div>
             </div>
-        </div>
+        </section>
 
         {{-- Quick Inquiry Form (WhatsApp Direct) --}}
-        <div class="nb-card space-y-4">
-            <h2 class="text-xl font-bold text-[#1E293B] dark:text-[#f1f5f9]">Kirim Pesan Cepat</h2>
-            <p class="text-sm text-[#64748B] dark:text-[#cbd5e1]">Isi form di bawah dan kami akan menghubungi Anda via WhatsApp.</form>
+        <section class="nb-card p-5 sm:p-7">
+            <h2 class="font-display text-2xl font-extrabold text-[#141414] dark:text-[#FAF6EF]">Kirim Pesan Cepat</h2>
+            <p class="text-sm font-medium text-[#475569] dark:text-[#D6D3D1] mt-1">Isi form, lalu kirim dari WhatsApp yang terbuka otomatis.</p>
 
-            <form onsubmit="sendToWhatsApp(event)" class="space-y-4">
+            <form onsubmit="sendToWhatsApp(event)" class="mt-5 space-y-4">
                 <div>
-                    <label for="inq-name" class="block text-sm font-medium text-[#1E293B] dark:text-[#cbd5e1] mb-1">Nama</label>
-                    <input type="text" id="inq-name" required
-                           class="w-full px-4 py-3 bg-white dark:bg-[#2e323b] border border-[#E2E8F0] dark:border-[#404854] rounded-lg text-[#1E293B] dark:text-[#f1f5f9] focus:outline-none focus:ring-2 focus:ring-orange-300">
+                    <label for="inq-name" class="block text-sm font-bold text-[#141414] dark:text-[#FAF6EF] mb-1">Nama</label>
+                    <input type="text" id="inq-name" required autocomplete="name"
+                           class="nb-input w-full px-4 py-3 text-sm">
                 </div>
                 <div>
-                    <label for="inq-whatsapp" class="block text-sm font-medium text-[#1E293B] dark:text-[#cbd5e1] mb-1">No. WhatsApp</label>
-                    <input type="text" id="inq-whatsapp" required
-                           placeholder="Contoh: 08123456789" inputmode="tel"
-                           class="w-full px-4 py-3 bg-white dark:bg-[#2e323b] border border-[#E2E8F0] dark:border-[#404854] rounded-lg text-[#1E293B] dark:text-[#f1f5f9] focus:outline-none focus:ring-2 focus:ring-orange-300">
+                    <label for="inq-whatsapp" class="block text-sm font-bold text-[#141414] dark:text-[#FAF6EF] mb-1">No. WhatsApp</label>
+                    <input type="tel" id="inq-whatsapp" required inputmode="tel" autocomplete="tel"
+                           placeholder="Contoh: 08123456789"
+                           class="nb-input w-full px-4 py-3 text-sm">
                 </div>
                 <div>
-                    <label for="inq-message" class="block text-sm font-medium text-[#1E293B] dark:text-[#cbd5e1] mb-1">Pesan</label>
-                    <textarea id="inq-message" rows="3" required
-                              class="w-full px-4 py-3 bg-white dark:bg-[#2e323b] border border-[#E2E8F0] dark:border-[#404854] rounded-lg text-[#1E293B] dark:text-[#f1f5f9] focus:outline-none focus:ring-2 focus:ring-orange-300"></textarea>
+                    <label for="inq-message" class="block text-sm font-bold text-[#141414] dark:text-[#FAF6EF] mb-1">Pesan</label>
+                    <textarea id="inq-message" rows="4" required
+                              placeholder="Mau nitip apa? Atau ada yang mau ditanyakan?"
+                              class="nb-input w-full px-4 py-3 text-sm"></textarea>
                 </div>
                 <button type="submit"
-                        class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 bg-orange-500 hover:bg-orange-600 text-[#141414] font-medium rounded-lg shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-300">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M20.52 3.48A11.94 11.94 0 0012 0a11.96 11.96 0 00-8.44 20.73l-2.53 7.55 7.67-2.08A11.88 11.88 0 0012 24c6.62 0 12-5.38 12-12 0-3.21-1.25-6.21-3.48-8.42z" />
-                    </svg>
+                        class="nb-btn w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 bg-[#FFC800] text-[#141414] text-sm">
+                    <x-icon name="chat" class="w-4 h-4" stroke="2" />
                     Kirim ke WhatsApp Admin
                 </button>
             </form>
-
-            <script>
-            function sendToWhatsApp(e) {
-                e.preventDefault();
-                const name = document.getElementById('inq-name').value.trim();
-                const wa = document.getElementById('inq-whatsapp').value.trim();
-                const msg = document.getElementById('inq-message').value.trim();
-                const text = 'Halo, saya ' + name + ' (' + wa + ').\n\n' + msg;
-const target = '{{ wa_phone(setting('whatsapp', '6285123456789')) }}';
-        window.open('https://wa.me/' + target + '?text=' + encodeURIComponent(text), '_blank');
-            }
-            </script>
-        </div>
+        </section>
     </div>
 </div>
+
+<script>
+    function sendToWhatsApp(e) {
+        e.preventDefault();
+
+        const name = document.getElementById('inq-name').value.trim();
+        const wa = document.getElementById('inq-whatsapp').value.trim();
+        const msg = document.getElementById('inq-message').value.trim();
+        const text = 'Halo, saya ' + name + ' (' + wa + ').\n\n' + msg;
+        const target = '{{ wa_phone(setting('whatsapp', '6285123456789')) }}';
+
+        window.open('https://wa.me/' + target + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    }
+</script>
 @endsection

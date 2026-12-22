@@ -15,8 +15,8 @@ class ShippingController extends Controller
     ) {}
 
     /**
-     * Halaman "Cek Ongkir": kalkulator + tabel referensi 15 ekspedisi
-     * + daftar API gratis untuk ongkir & lacak resi.
+     * Halaman "Cek Ongkir": kalkulator + tabel referensi ekspedisi
+     * + form lacak resi.
      */
     public function index(Request $request)
     {
@@ -41,7 +41,6 @@ class ShippingController extends Controller
             'couriersByType' => $this->estimator->couriersByType(),
             'enabledByType' => $this->shipping->enabledCouriersByType(),
             'typeLabel' => fn (string $type) => $this->estimator->typeLabel($type),
-            'freeApis' => config('ekspedisi.free_apis', []),
             'results' => $results,
             'highlights' => $this->estimator->highlights($results),
             'selectedResult' => $selectedResult,
