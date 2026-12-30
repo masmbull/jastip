@@ -144,6 +144,81 @@ class CustomerCreateTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_admin_can_edit_customer_profile(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $user = User::create(['name' => 'Lama', 'email' => 'lama@example.com', 'username' => 'lama', 'password' => 'secret', 'role' => 'customer']);
+        $user->profile()->updateOrCreate(['user_id' => $user->id], ['phone' => '08111111111', 'membership_tier' => 'bronze', 'loyalty_points' => 10]);
+        $verifiedAt = $user->email_verified_at ?? now();
+
+        $this->actingAs($admin)
+            ->put(route('admin.users.update', $user), [
+                'name' => 'Nama Baru',
+                'email' => 'baru@example.com',
+                'username' => 'namabaru',
+                'phone' => '08222222222',
+                'gender' => 'female',
+                'tier' => 'gold',
+                'points' => 5000,
+            ])
+            ->assertRedirect(route('admin.users.show', $user))
+            ->assertSessionHasNoErrors();
+
+        $user = $user->fresh();
+        $this->assertSame('Nama Baru', $user->name);
+        $this->assertSame('baru@example.com', $user->email);
+        $this->assertSame('namabaru', $user->username);
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertSame('08222222222', $user->profile->phone);
+        $this->assertSame('female', $user->profile->gender);
+        $this->assertSame('gold', $user->profile->membership_tier);
+        $this->assertSame(5000, $user->profile->loyalty_points);
+    }
+
+    public function test_edit_email_can_be_cleared_and_username_conflicts_rejected(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $other = User::create(['name' => 'X', 'email' => 'dipakai@example.com', 'username' => 'dipakai', 'password' => 'secret', 'role' => 'customer']);
+        $user = User::create(['name' => 'Y', 'email' => 'y@example.com', 'username' => 'yuser', 'password' => 'secret', 'role' => 'customer']);
+
+        $this->actingAs($admin)
+            ->put(route('admin.users.update', $user), ['name' => 'Y', 'username' => 'dipakai'])
+            ->assertSessionHasErrors('username');
+
+        $this->actingAs($admin)
+            ->put(route('admin.users.update', $user), ['name' => 'Y', 'email' => 'dipakai@example.com'])
+            ->assertSessionHasErrors('email');
+
+        $this->actingAs($admin)
+            ->put(route('admin.users.update', $user), ['name' => 'Y', 'email' => '', 'phone' => ''])
+            ->assertSessionHasNoErrors();
+
+        $user = $user->fresh();
+        $this->assertNull($user->email);
+        $this->assertNull($user->email_verified_at);
+        $this->assertNull($user->profile->phone);
+        $this->assertNotSame($other->id, $user->id);
+    }
+
+    public function test_admin_cannot_edit_admin_account_via_customer_edit(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.edit', $admin))
+            ->assertForbidden();
+    }
+
+    public function test_non_admin_cannot_edit_customer(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $target = User::factory()->create(['role' => 'customer']);
+
+        $this->actingAs($customer)
+            ->put(route('admin.users.update', $target), ['name' => 'Retas'])
+            ->assertForbidden();
+    }
+
     #[DataProvider('phoneProvider')]
     public function test_whatsapp_phone_normalization(string $input, string $expected): void
     {

@@ -55,6 +55,11 @@
                                        title="Lihat" aria-label="Lihat pelanggan {{ $user->name }}">
                                         <x-icon name="eye" class="w-4 h-4" />
                                     </a>
+                                    <a href="{{ route('admin.users.edit', $user) }}"
+                                       class="inline-flex items-center justify-center w-11 h-11 border-2 border-transparent hover:border-[#141414] dark:hover:border-[#FAF6EF] rounded-[8px] text-[#475569] dark:text-[#CBD5E1] transition-colors focus:outline-none focus:ring-2 focus:ring-[#EAB308]"
+                                       title="Edit" aria-label="Edit pelanggan {{ $user->name }}">
+                                        <x-icon name="pencil" class="w-4 h-4" />
+                                    </a>
                                     <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
                                           data-confirm="Hapus pelanggan {{ $user->name }}?" class="inline">
                                         @csrf
