@@ -267,19 +267,28 @@ $statusKey = $doc['status'] ?? ($isPaid ? 'paid' : 'unpaid');
     <table class="invoice-items" style="width: 100%; border-collapse: collapse; border-spacing: 0; border: 1.5px solid #E2E8F0; border-radius: 12px; overflow: hidden; margin-bottom: 10px;">
         <thead>
             <tr>
-                <th class="items-th" style="width: {{ $hasFee ? '35%' : '40%' }}; text-align: left; {{ $th }}">Produk</th>
-                <th class="items-th" style="width: 10%; text-align: center; {{ $th }}">Satuan</th>
-                <th class="items-th" style="width: 8%; text-align: center; {{ $th }}">Qty</th>
-                <th class="items-th" style="width: {{ $hasFee ? '16%' : '20%' }}; text-align: right; {{ $th }}">Harga</th>
+                <th class="items-th" style="width: {{ $hasFee ? '30%' : '34%' }}; text-align: left; {{ $th }}">Produk</th>
+                <th class="items-th" style="width: 8%; text-align: center; {{ $th }}">Satuan</th>
+                <th class="items-th" style="width: 7%; text-align: center; {{ $th }}">Qty</th>
+                <th class="items-th" style="width: {{ $hasFee ? '14%' : '17%' }}; text-align: right; {{ $th }}">Harga</th>
                 @if($hasFee)
-                <th class="items-th" style="width: 13%; text-align: right; {{ $th }}">Fee item</th>
+                <th class="items-th" style="width: 12%; text-align: right; {{ $th }}">Fee item</th>
                 @endif
-                <th class="items-th" style="width: {{ $hasFee ? '18%' : '22%' }}; text-align: right; {{ $th }}">Subtotal</th>
+                <th class="items-th" style="width: {{ $hasFee ? '17%' : '20%' }}; text-align: right; {{ $th }}">Subtotal</th>
+                <th class="items-th" style="width: 12%; text-align: center; {{ $th }}">Status</th>
             </tr>
         </thead>
         <tbody>
             @foreach($doc['items'] as $item)
-            @php $isLastItem = $loop->last; @endphp
+            @php
+                $isLastItem = $loop->last;
+                $itemStatus = trim((string) ($item['status'] ?? ''));
+                $statusBadge = $itemStatus === ''
+                    ? null
+                    : ($itemStatus === 'PO'
+                        ? ['label' => 'PO', 'border' => '#B45309', 'bg' => '#FFEDD5', 'text' => '#9A3412']
+                        : ['label' => 'Ready', 'border' => '#15803D', 'bg' => '#DCFCE7', 'text' => '#14532D']);
+            @endphp
             <tr>
                 <td class="items-td" style="{{ $isLastItem ? '' : 'border-bottom: 1px solid #E2E8F0;' }} padding: 7px 10px; vertical-align: middle; word-break: break-word; font-size: 12.5px; line-height: 1.4;">{{ $item['name'] }}</td>
                 <td class="items-td" style="{{ $isLastItem ? '' : 'border-bottom: 1px solid #E2E8F0;' }} padding: 7px 10px; vertical-align: middle; text-align: center; color: #475569; font-size: 12.5px; line-height: 1.4;">{{ $item['unit'] ?: '-' }}</td>
@@ -289,10 +298,36 @@ $statusKey = $doc['status'] ?? ($isPaid ? 'paid' : 'unpaid');
                 <td class="items-td" style="{{ $isLastItem ? '' : 'border-bottom: 1px solid #E2E8F0;' }} padding: 7px 10px; vertical-align: middle; text-align: right; color: #92400E; white-space: nowrap; font-size: 12.5px; line-height: 1.4;">{{ $item['fee'] ?? '-' }}</td>
                 @endif
                 <td class="items-td" style="{{ $isLastItem ? '' : 'border-bottom: 1px solid #E2E8F0;' }} padding: 7px 10px; vertical-align: middle; text-align: right; font-weight: 800; white-space: nowrap; font-size: 12.5px; line-height: 1.4;">{{ $item['subtotal'] }}</td>
+                <td class="items-td" style="{{ $isLastItem ? '' : 'border-bottom: 1px solid #E2E8F0;' }} padding: 7px 10px; vertical-align: middle; text-align: center;">
+                    @if($statusBadge)
+                    <span style="display: inline-block; box-sizing: border-box; min-width: 52px; padding: 2px 8px; border: 1.5px solid {{ $statusBadge['border'] }}; border-radius: 999px; background: {{ $statusBadge['bg'] }}; color: {{ $statusBadge['text'] }}; font-size: 10.5px; font-weight: 800; letter-spacing: 0.3px; line-height: 1.4; white-space: nowrap;">{{ $statusBadge['label'] }}</span>
+                    @endif
+                </td>
             </tr>
             @endforeach
         </tbody>
     </table>
+
+    {{-- Keterangan status item. Hanya muncul kalau ada barang PO atau
+         campuran Ready+PO, supaya pelanggan tahu mana yang harus ditunggu.
+         Invoice yang isinya Ready semua tidak butuh baris ini. --}}
+    @php
+        $statuses = collect($doc['item_statuses'] ?? [])->filter()->unique()->values();
+        $hasPo = $statuses->contains(fn ($s) => strcasecmp($s, 'PO') === 0);
+        $hasReady = $statuses->contains(fn ($s) => strcasecmp($s, 'Ready') === 0);
+    @endphp
+    @if($hasPo)
+    <div style="border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 8px;">
+        <span style="display: inline-block; flex-shrink: 0; margin-top: 1px; padding: 1px 8px; border: 1.5px solid #B45309; border-radius: 999px; background: #FFEDD5; color: #9A3412; font-size: 10px; font-weight: 800; letter-spacing: 0.3px; line-height: 1.5;">PO</span>
+        <span style="font-size: 11.5px; color: #92400E; line-height: 1.5;">
+            @if($hasReady)
+                Barang bertanda <strong>PO</strong> masih pre-order — dikirim menyusul setelah sampai gudang (estimasi mengikuti seller). Barang <strong>Ready</strong> sudah tersedia.
+            @else
+                Seluruh barang di invoice ini masih <strong>pre-order (PO)</strong> — dikirim setelah barang sampai gudang, estimasi mengikuti seller.
+            @endif
+        </span>
+    </div>
+    @endif
 
 
     {{-- ═══ 4. TOTALS ═══ --}}

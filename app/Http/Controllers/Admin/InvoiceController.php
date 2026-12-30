@@ -7,8 +7,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\User;
-use App\Services\InvoiceRenderCache;
 use App\Services\InvoicePdfRenderer;
+use App\Services\InvoiceRenderCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -268,12 +268,12 @@ class InvoiceController extends Controller
         }
 
         return response($result['pdf'], 200, [
-            'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="invoice-' . $order->no . '.pdf"',
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="invoice-'.$order->no.'.pdf"',
             // Renderer yang dipakai, supaya bisa dicek tanpa membuka PDF:
             // 'chromium' = layout benar, 'dompdf' = layout fallback (rusak),
             // 'cache' = hasil render sebelumnya.
-            'X-Invoice-Renderer'  => $result['renderer'],
+            'X-Invoice-Renderer' => $result['renderer'],
         ]);
     }
 
@@ -300,11 +300,11 @@ class InvoiceController extends Controller
         $image = app(InvoiceRenderCache::class)->image($order, $doc);
 
         return response($image['png'], 200, [
-            'Content-Type'        => 'image/png',
-            'Content-Disposition' => 'inline; filename="invoice-' . $order->no . '.png"',
-            'Cache-Control'       => 'private, max-age=60',
+            'Content-Type' => 'image/png',
+            'Content-Disposition' => 'inline; filename="invoice-'.$order->no.'.png"',
+            'Cache-Control' => 'private, max-age=60',
             // 'cache' = dari disk, 'chromium' = baru dirender.
-            'X-Invoice-Renderer'  => $image['cached'] ? 'cache' : InvoicePdfRenderer::RENDERER_CHROMIUM,
+            'X-Invoice-Renderer' => $image['cached'] ? 'cache' : InvoicePdfRenderer::RENDERER_CHROMIUM,
         ]);
     }
 
@@ -424,6 +424,15 @@ class InvoiceController extends Controller
                 ['label' => 'Jumlah item', 'value' => $order->items->sum('quantity').' pcs'],
             ])),
             'item_has_fee' => $itemHasFee,
+            // Status tiap item (Ready / PO) ikut dicetak supaya pelanggan tahu
+            // barang mana yang sudah tangan dan mana yang harus ditunggu.
+            'item_statuses' => $order->items
+                ->pluck('status')
+                ->unique()
+                ->filter()
+                ->map(fn ($status) => OrderItem::statuses()[$status] ?? $status)
+                ->values()
+                ->all(),
             'items' => $order->items->map(function ($i) use ($showFee) {
                 $qty = (int) $i->quantity;
                 $unitFee = (int) $i->fee;
@@ -455,6 +464,8 @@ class InvoiceController extends Controller
                     'subtotal' => format_price($showFee ? (int) $i->subtotal : $qty * $priceDisplay),
                     // Fee per baris = fee/unit x qty (mirip DP/unit x qty).
                     'fee' => $showFee && $unitFee > 0 ? format_price($unitFee * $qty) : null,
+                    // Status barang per baris (Ready / PO).
+                    'status' => OrderItem::statuses()[$i->status] ?? $i->status,
                 ];
             })->all(),
             'totals' => $totals,
@@ -497,8 +508,8 @@ class InvoiceController extends Controller
     private function docFromFixture(): array
     {
         $items = [
-            ['name' => 'Uniqlo Heattech Extra Warm Thermal', 'unit' => 'pcs', 'qty' => 2, 'price' => 299000],
-            ['name' => 'Gentle Monster Her 01 Sunglasses', 'unit' => 'pcs', 'qty' => 1, 'price' => 3200000],
+            ['name' => 'Uniqlo Heattech Extra Warm Thermal', 'unit' => 'pcs', 'qty' => 2, 'price' => 299000, 'status' => 'Ready'],
+            ['name' => 'Gentle Monster Her 01 Sunglasses', 'unit' => 'pcs', 'qty' => 1, 'price' => 3200000, 'status' => 'PO'],
         ];
 
         $qty = 0;
@@ -514,6 +525,7 @@ class InvoiceController extends Controller
                 'qty' => $item['qty'],
                 'price' => format_price($item['price']),
                 'subtotal' => format_price($line),
+                'status' => $item['status'],
             ];
         }
 
@@ -544,6 +556,7 @@ class InvoiceController extends Controller
                 ['label' => 'Ekspedisi', 'value' => 'JNE YES (Express)'],
                 ['label' => 'Jumlah item', 'value' => $qty.' pcs'],
             ],
+            'item_statuses' => ['Ready', 'PO'],
             // Catatan pelanggan ikut dicetak di dokumen: pratinjau harus
             // memperlihatkan blok CATATAN yang sama seperti invoice asli.
             'notes' => [
