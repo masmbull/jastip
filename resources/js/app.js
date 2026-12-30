@@ -279,12 +279,57 @@ window.Alpine = Alpine;
         };
     };
 
+    /* ---- Helper berbagi file ke WhatsApp ----
+       wa.me TIDAK bisa melampirkan file, dan window.open setelah await sering
+       diblokir popup blocker (transient user activation habis / hilang).
+       Karena itu dukungan share file dicek SINKRON sebelum fetch, dan chat
+       WhatsApp dibuka selagi klik pengguna masih aktif. */
+    const canShareFile = (name, type) => {
+        try {
+            const probe = new File([], name, { type });
+            return !!(navigator.canShare && navigator.canShare({ files: [probe] }));
+        } catch (e) {
+            return false;
+        }
+    };
+
+    const openChat = (waUrl) => {
+        if (waUrl) window.open(waUrl, '_blank', 'noopener');
+    };
+
+    // Link invoice ikut di teks wa.me supaya pelanggan tetap menerima invoice
+    // walau browser tidak bisa melampirkan file ke WhatsApp.
+    const chatWithInvoiceLink = (waUrl, invoiceUrl) => {
+        if (!waUrl) return '';
+        try {
+            const u = new URL(waUrl);
+            const text = u.searchParams.get('text') || '';
+            const link = new URL(invoiceUrl, location.origin).href;
+            u.searchParams.set('text', (text ? text + '\n\n' : '') + 'Invoice: ' + link);
+            return u.toString();
+        } catch (e) {
+            return waUrl;
+        }
+    };
+
+    const downloadBlob = (blob, filename) => {
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objectUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+    };
+
     /* ---- Kirim invoice PDF sebagai FILE ke WhatsApp (Web Share) ----
        Link wa.me TIDAK bisa melampirkan file, itu sebabnya sebelumnya cuma
-       terkirim link. Di sini PDF asli (dirender server, dompdf) diambil sebagai
-       blob, dibungkus File, lalu dibagikan lewat Share Sheet Android dengan
-       file terlampir. Fallback (browser tanpa file sharing): unduh PDF +
-       buka chat WhatsApp dengan pesan siap kirim. Tidak mengklaim terkirim. */
+       terkirim link. Di sini PDF asli (dirender server) diambil sebagai blob,
+       dibungkus File, lalu dibagikan lewat Share Sheet dengan file terlampir.
+       Fallback (browser tanpa file sharing): chat WhatsApp dibuka LEBIH DULU
+       (sinkron, tidak kena popup blocker) dengan link invoice, lalu PDF
+       diunduh untuk dilampirkan manual. Tidak mengklaim terkirim. */
     window.jdShareInvoicePdf = async function (btn, opts) {
         const { url, filename, text, waUrl } = opts;
         if (btn && btn.dataset.busy === '1') return;
@@ -297,6 +342,11 @@ window.Alpine = Alpine;
             else btn.removeAttribute('aria-busy');
         };
 
+        const canShare = canShareFile('invoice.pdf', 'application/pdf');
+        // Buka chat sekarang, bukan setelah fetch: setelah await, browser
+        // menganggapnya popup dan memblokirnya.
+        if (!canShare) openChat(chatWithInvoiceLink(waUrl, url));
+
         setBusy(true);
         try {
             const res = await fetch(url, { credentials: 'same-origin' });
@@ -306,28 +356,22 @@ window.Alpine = Alpine;
 
             const file = new File([blob], filename || 'invoice.pdf', { type: 'application/pdf' });
 
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            if (canShare) {
                 try {
                     await navigator.share({ files: [file], title: filename || 'Invoice', text: text || '' });
                 } catch (err) {
                     // Batal share = bukan kegagalan.
-                    if (err && err.name !== 'AbortError' && typeof window.toast === 'function') {
-                        window.toast('Gagal membagikan invoice. Coba lagi.', 'error');
+                    if (err && err.name === 'AbortError') return;
+                    openChat(chatWithInvoiceLink(waUrl, url));
+                    downloadBlob(blob, filename || 'invoice.pdf');
+                    if (typeof window.toast === 'function') {
+                        window.toast('File tidak bisa dibagikan. Chat WhatsApp dibuka, PDF diunduh: lampirkan manual.', 'info');
                     }
                 }
             } else {
-                // Fallback: unduh PDF, lalu buka chat WhatsApp (tanpa lampiran).
-                const objectUrl = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = objectUrl;
-                a.download = filename || 'invoice.pdf';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
-                if (waUrl) window.open(waUrl, '_blank', 'noopener');
+                downloadBlob(blob, filename || 'invoice.pdf');
                 if (typeof window.toast === 'function') {
-                    window.toast('Browser ini belum bisa lampirkan file. PDF diunduh, chat WhatsApp dibuka: lampirkan PDF-nya manual.', 'info');
+                    window.toast('Browser ini belum bisa lampirkan file. Chat WhatsApp dibuka dengan link invoice; PDF juga diunduh untuk dilampirkan manual.', 'info');
                 }
             }
         } catch (e) {
@@ -359,6 +403,11 @@ window.Alpine = Alpine;
             ? waBase + (waBase.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text)
             : '';
 
+        const canShare = canShareFile('foto-packing.jpg', 'image/jpeg');
+        // Buka chat sebelum fetch foto: window.open setelah await diblokir
+        // popup blocker, dan fallback-nya cuma jadi unduhan foto.
+        if (!canShare) openChat(waUrl);
+
         const setBusy = (on) => {
             if (!btn) return;
             btn.dataset.busy = on ? '1' : '';
@@ -378,7 +427,7 @@ window.Alpine = Alpine;
                 files.push(new File([blob], p.name || 'foto-packing.jpg', { type: blob.type || 'image/jpeg' }));
             }
 
-            if (navigator.canShare && navigator.canShare({ files })) {
+            if (canShare) {
                 try {
                     await navigator.share({ files, text });
                     await jdMarkPackingSent(markSentUrl);
@@ -389,8 +438,8 @@ window.Alpine = Alpine;
                     }
                 }
             } else {
-                // Fallback: unduh foto satu per satu, lalu buka chat WhatsApp
-                // dengan caption siap kirim (lampiran dilakukan manual).
+                // Fallback: chat sudah dibuka di atas (sinkron). Unduh foto
+                // satu per satu untuk dilampirkan manual dengan caption.
                 for (let i = 0; i < files.length; i++) {
                     const objectUrl = URL.createObjectURL(files[i]);
                     const a = document.createElement('a');
@@ -402,9 +451,8 @@ window.Alpine = Alpine;
                     setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
                     if (i < files.length - 1) await new Promise((r) => setTimeout(r, 600));
                 }
-                if (waUrl) window.open(waUrl, '_blank', 'noopener');
                 if (typeof window.toast === 'function') {
-                    window.toast('Browser ini belum bisa lampirkan file. Foto diunduh dan chat WhatsApp dibuka: lampirkan fotonya manual ya.', 'info');
+                    window.toast('Browser ini belum bisa lampirkan file. Foto diunduh dan chat WhatsApp sudah dibuka: lampirkan fotonya manual ya.', 'info');
                 }
             }
         } catch (e) {
@@ -654,6 +702,11 @@ window.Alpine = Alpine;
             shareIcon?.classList.toggle('hidden', busy);
             shareSpinner?.classList.toggle('hidden', !busy);
         };
+
+        const canShare = canShareFile('invoice.png', 'image/png');
+        // Chat dibuka sebelum fetch supaya tidak diblokir popup blocker.
+        if (!canShare) openChat(shareWaUrl);
+
         setBusy(true);
 
         try {
@@ -664,7 +717,7 @@ window.Alpine = Alpine;
             if (!blob.size) throw new Error('Gambar invoice kosong');
 
             const file = new File([blob], shareFilename || 'invoice.png', { type: 'image/png' });
-            if (navigator.canShare?.({ files: [file] })) {
+            if (canShare) {
                 try {
                     await navigator.share({ files: [file], title: shareFilename || 'Invoice', text: shareText || '' });
                     if (typeof window.toast === 'function') {
@@ -672,10 +725,14 @@ window.Alpine = Alpine;
                     }
                 } catch (error) {
                     if (error?.name === 'AbortError') return;
-                    downloadAndOpenChat(blob);
+                    openChat(shareWaUrl);
+                    downloadBlob(blob, shareFilename || 'invoice.png');
                 }
             } else {
-                downloadAndOpenChat(blob);
+                downloadBlob(blob, shareFilename || 'invoice.png');
+                if (typeof window.toast === 'function') {
+                    window.toast('Gambar invoice diunduh. Chat WhatsApp sudah dibuka: lampirkan gambar lalu periksa dan kirim caption.', 'info');
+                }
             }
         } catch (error) {
             console.error('[jdShareInvoiceImage]', error);
@@ -684,21 +741,6 @@ window.Alpine = Alpine;
             }
         } finally {
             setBusy(false);
-        }
-
-        function downloadAndOpenChat(blob) {
-            const objectUrl = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = objectUrl;
-            link.download = shareFilename || 'invoice.png';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
-            if (shareWaUrl) window.open(shareWaUrl, '_blank', 'noopener');
-            if (typeof window.toast === 'function') {
-                window.toast('Gambar invoice diunduh. Di WhatsApp, lampirkan gambar lalu periksa dan kirim caption.', 'info');
-            }
         }
     };
 
@@ -802,6 +844,14 @@ window.Alpine = Alpine;
                 return;
             }
 
+            const shareText = `Halo ${doc.customer_name}, ini invoice #${doc.row} (${doc.number}). Total ${doc.total}, deposit ${doc.dp}, sisa ${doc.sisa}. Terima kasih.`;
+            const waTarget = `https://wa.me/${wa}`;
+
+            const canShare = canShareFile('invoice-rekap.png', 'image/png');
+            // Buka chat sebelum render: import html2canvas + render butuh waktu,
+            // dan window.open setelah await bisa diblokir popup blocker.
+            if (!canShare) openChat(`${waTarget}?text=${encodeURIComponent(shareText)}`);
+
             if (btn) { btn.dataset.busy = '1'; btn.setAttribute('aria-busy', 'true'); }
             let node = null;
             try {
@@ -815,31 +865,23 @@ window.Alpine = Alpine;
                 if (!blob) throw new Error('render gagal');
 
                 const file = new File([blob], `invoice-rekap-${doc.row}.png`, { type: 'image/png' });
-                const shareText = `Halo ${doc.customer_name}, ini invoice #${doc.row} (${doc.number}). Total ${doc.total}, deposit ${doc.dp}, sisa ${doc.sisa}. Terima kasih.`;
-                const waTarget = `https://wa.me/${wa}`;
 
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                if (canShare) {
                     try {
                         await navigator.share({ files: [file], text: shareText });
                     } catch (err) {
                         // Pengguna membatalkan sheet = bukan kegagalan.
-                        if (err && err.name !== 'AbortError' && typeof window.toast === 'function') {
-                            window.toast('Gagal membagikan invoice. Coba lagi.', 'error');
+                        if (err && err.name !== 'AbortError') {
+                            openChat(`${waTarget}?text=${encodeURIComponent(shareText)}`);
+                            downloadBlob(blob, `invoice-rekap-${doc.row}.png`);
                         }
                     }
                 } else {
-                    // Fallback: unduh PNG lalu buka chat WhatsApp (tanpa lampiran).
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `invoice-rekap-${doc.row}.png`;
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    setTimeout(() => URL.revokeObjectURL(url), 4000);
-                    window.open(`${waTarget}?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
+                    // Chat sudah dibuka di atas (sinkron). Unduh gambar untuk
+                    // dilampirkan manual; wa.me tidak bisa melampirkan file.
+                    downloadBlob(blob, `invoice-rekap-${doc.row}.png`);
                     if (typeof window.toast === 'function') {
-                        window.toast('Browser ini belum bisa lampirkan file. Gambar diunduh, chat WhatsApp dibuka: lampirkan gambarnya manual.', 'info');
+                        window.toast('Gambar invoice diunduh. Chat WhatsApp sudah dibuka: lampirkan gambarnya manual.', 'info');
                     }
                 }
             } catch (e) {

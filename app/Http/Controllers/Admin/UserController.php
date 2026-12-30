@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -151,6 +152,119 @@ class UserController extends Controller
         $user->load('profile', 'orders', 'reviews');
 
         return view('admin.users.show', compact('user'));
+    }
+
+    /**
+     * Form edit data pelanggan (akun + profil sekaligus).
+     */
+    public function edit(User $user)
+    {
+        if ($user->isAdmin()) {
+            abort(403);
+        }
+
+        $user->load('profile');
+
+        return view('admin.users.edit', compact('user'));
+    }
+
+    /**
+     * Ubah data akun dan profil pelanggan sekaligus.
+     * Email/username boleh dikosongkan; tier dan poin diubah manual oleh admin.
+     */
+    public function update(Request $request, User $user)
+    {
+        if ($user->isAdmin()) {
+            abort(403);
+        }
+
+        $userId = $user->id;
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'nullable',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($userId)->whereNotNull('email'),
+            ],
+            'username' => [
+                'nullable',
+                'string',
+                'max:50',
+                'alpha_dash',
+                Rule::unique('users', 'username')->ignore($userId),
+            ],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'gender' => ['nullable', 'in:male,female,other'],
+            'tier' => ['nullable', 'in:bronze,silver,gold,platinum'],
+            'points' => ['nullable', 'integer', 'min:0'],
+        ], [
+            'name.required' => 'Nama pelanggan wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email ini sudah dipakai pelanggan lain.',
+            'username.unique' => 'Username ini sudah dipakai.',
+            'username.alpha_dash' => 'Username hanya boleh huruf, angka, strip, dan garis bawah.',
+            'gender.in' => 'Gender tidak valid.',
+            'tier.in' => 'Tier tidak valid.',
+            'points.integer' => 'Poin harus berupa angka.',
+            'points.min' => 'Poin tidak boleh negatif.',
+        ]);
+
+        $name = trim($validated['name']);
+        $emailInput = trim((string) ($validated['email'] ?? ''));
+        $email = $emailInput !== '' ? strtolower($emailInput) : null;
+
+        $userAttributes = [
+            'name' => $name,
+            'email' => $email,
+        ];
+
+        if (Schema::hasColumn('users', 'email_verified_at')) {
+            $userAttributes['email_verified_at'] = $email !== null
+                ? ($user->email === $email && $user->email_verified_at ? $user->email_verified_at : now())
+                : null;
+        }
+
+        if (array_key_exists('username', $validated)) {
+            $usernameInput = trim((string) ($validated['username'] ?? ''));
+            $userAttributes['username'] = $usernameInput !== '' ? $usernameInput : null;
+        }
+
+        DB::transaction(function () use ($user, $userAttributes, $validated) {
+            $user->update($userAttributes);
+
+            if (Schema::hasTable('user_profiles')) {
+                $profileAttributes = [];
+
+                if (array_key_exists('phone', $validated)) {
+                    $phone = trim((string) ($validated['phone'] ?? ''));
+                    $profileAttributes['phone'] = $phone !== '' ? $phone : null;
+                }
+
+                if (array_key_exists('gender', $validated)) {
+                    $profileAttributes['gender'] = $validated['gender'] ?: null;
+                }
+
+                if (array_key_exists('tier', $validated) && $validated['tier'] !== null) {
+                    $profileAttributes['membership_tier'] = $validated['tier'];
+                }
+
+                if (array_key_exists('points', $validated) && $validated['points'] !== null) {
+                    $profileAttributes['loyalty_points'] = (int) $validated['points'];
+                }
+
+                if ($profileAttributes !== []) {
+                    $user->profile()->updateOrCreate(
+                        ['user_id' => $user->id],
+                        $profileAttributes,
+                    );
+                }
+            }
+        });
+
+        return redirect()->route('admin.users.show', $user)
+            ->with('success', 'Data pelanggan '.$user->name.' berhasil diperbarui.');
     }
 
     public function updateRole(Request $request, User $user)

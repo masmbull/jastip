@@ -5,6 +5,7 @@
 @section('content')
 <div class="space-y-6">
     <x-page-header title="Detail Pelanggan" subtitle="{{ $user->name }}" class="animate-fade-up">
+        <x-btn as="a" :href="route('admin.users.edit', $user)" variant="brand" icon="pencil">Edit</x-btn>
         <x-btn as="a" :href="route('admin.users.index')" variant="ghost" icon="arrow-left">Kembali</x-btn>
         <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
               data-confirm="Hapus pelanggan ini?" class="inline">

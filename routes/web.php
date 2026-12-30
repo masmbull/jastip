@@ -315,6 +315,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/user', [UserController::class, 'index'])->name('users.index');
         Route::post('/user', [UserController::class, 'store'])->name('users.store');
         Route::get('/user/{user}', [UserController::class, 'show'])->name('users.show');
+        Route::get('/user/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('/user/{user}', [UserController::class, 'update'])->name('users.update');
         Route::put('/user/{user}/role', [UserController::class, 'updateRole'])->name('users.update-role');
         Route::delete('/user/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
