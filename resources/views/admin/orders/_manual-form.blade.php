@@ -46,17 +46,22 @@
                             <div class="inline-flex border-2 border-[#141414] dark:border-[#FAF6EF] rounded-[8px] overflow-hidden shrink-0"
                                  role="group" aria-label="Mode invoice">
                                 <button type="button" @click="setMode('deposit')" :aria-pressed="mode === 'deposit'"
+                                        title="Deposit: pelanggan bayar sebagian dulu (DP), sisanya menyusul."
                                         :class="mode === 'deposit' ? 'bg-[#FFC800] text-[#141414]' : 'bg-white dark:bg-[#1E1E1E] text-[#475569] dark:text-[#D6D3D1]'"
                                         class="px-3 py-1.5 text-[11px] font-black uppercase tracking-wider">Deposit</button>
                                 <button type="button" @click="setMode('lunas')" :aria-pressed="mode === 'lunas'"
+                                        title="Lunas: pelanggan bayar penuh di awal, tanpa deposit."
                                         :class="mode === 'lunas' ? 'bg-[#FFC800] text-[#141414]' : 'bg-white dark:bg-[#1E1E1E] text-[#475569] dark:text-[#D6D3D1]'"
                                         class="px-3 py-1.5 text-[11px] font-black uppercase tracking-wider border-l-2 border-[#141414] dark:border-[#FAF6EF]">Lunas</button>
                             </div>
                         </div>
+                        <p class="text-[11px] font-medium text-[#475569] dark:text-[#D6D3D1] -mt-2"
+                           x-text="mode === 'lunas' ? 'Mode Lunas: pelanggan bayar penuh di awal, kolom DP disembunyikan.' : 'Mode Deposit: pelanggan bayar DP dulu, sisanya tercatat sebagai Sisa Bayar.'"></p>
                         @isset($customers)
                             <div>
                                 <label class="block text-sm font-bold mb-1" for="mi-customer">Pilih pelanggan terdaftar</label>
                                 <select id="mi-customer" name="customer_user_id" @change="fillCustomer($event.target)"
+                                        title="Pilih nama di daftar, lalu WA, email, dan alamat default terisi otomatis."
                                         class="nb-input w-full px-3 py-2 text-sm">
                                     <option value="">Isi data pelanggan manual</option>
                                     @foreach($customers as $customer)
@@ -84,6 +89,7 @@
                         <div>
                             <label class="block text-sm font-bold mb-1" for="mi-name">Nama Pelanggan *</label>
                             <input id="mi-name" type="text" name="customer_name" required value="{{ old('customer_name') }}"
+                                   title="Nama pembeli yang dicetak di invoice dan dikirim ke alamat ini."
                                    placeholder="Nama pelanggan, diisi manual"
                                    class="nb-input w-full px-3 py-2 text-sm @error('customer_name') border-[#991B1B]! @enderror">
                             @error('customer_name')<p class="text-xs font-bold text-[#991B1B] mt-1">{{ $message }}</p>@enderror
@@ -92,6 +98,7 @@
                             <div>
                                 <label class="block text-sm font-bold mb-1" for="mi-wa">No. WhatsApp *</label>
                                 <input id="mi-wa" type="text" name="customer_whatsapp" required value="{{ old('customer_whatsapp') }}"
+                                       title="Nomor tujuan tombol kirim invoice via WhatsApp. Format 08... atau 62..."
                                        placeholder="08..."
                                        class="nb-input w-full px-3 py-2 text-sm num @error('customer_whatsapp') border-[#991B1B]! @enderror">
                                 @error('customer_whatsapp')<p class="text-xs font-bold text-[#991B1B] mt-1">{{ $message }}</p>@enderror
@@ -99,6 +106,7 @@
                             <div>
                                 <label class="block text-sm font-bold mb-1" for="mi-email">Email</label>
                                 <input id="mi-email" type="email" name="customer_email" value="{{ old('customer_email') }}"
+                                       title="Opsional — hanya arsip, invoice dikirim via WhatsApp."
                                        placeholder="Opsional"
                                        class="nb-input w-full px-3 py-2 text-sm">
                             </div>
@@ -106,6 +114,7 @@
                         <div>
                             <label class="block text-sm font-bold mb-1" for="mi-address">Alamat *</label>
                             <textarea id="mi-address" name="customer_address" rows="2" required
+                                      title="Alamat lengkap tujuan pengiriman; dipakai untuk hitung ongkir."
                                       placeholder="Alamat lengkap pelanggan"
                                       class="nb-input w-full px-3 py-2 text-sm @error('customer_address') border-[#991B1B]! @enderror">{{ old('customer_address') }}</textarea>
                             <p class="text-xs font-medium text-[#475569] dark:text-[#D6D3D1] mt-1">Wajib diisi, dipakai untuk hitung ongkir.</p>
@@ -120,6 +129,7 @@
                                 <label class="block text-sm font-bold mb-1" for="mi-city">Kota Tujuan</label>
                                 <select id="mi-city" name="shipping_city" x-model="city"
                                         @change="onCityChange()"
+                                        title="Kota tujuan paket; menentukan daftar ongkir."
                                         class="nb-input w-full px-3 py-2 text-sm font-bold">
                                     <option value="">Pilih kota</option>
                                     <template x-for="c in cities" :key="c">
@@ -131,6 +141,7 @@
                                 <label class="block text-sm font-bold mb-1" for="mi-district">Kecamatan</label>
                                 <select id="mi-district" name="shipping_district" x-model="district"
                                         @change="onDistrictChange()" :disabled="!districts.length"
+                                        title="Kecamatan tujuan; aktif setelah kota dipilih."
                                         class="nb-input w-full px-3 py-2 text-sm font-bold disabled:opacity-60">
                                     <option value="">Pilih kecamatan</option>
                                     <template x-for="d in districts" :key="d">
@@ -142,6 +153,7 @@
                                 <label class="block text-sm font-bold mb-1" for="mi-village">Kelurahan</label>
                                 <select id="mi-village" name="shipping_village" x-model="village"
                                         :disabled="!villages.length"
+                                        title="Kelurahan tujuan; aktif setelah kecamatan dipilih."
                                         class="nb-input w-full px-3 py-2 text-sm font-bold disabled:opacity-60">
                                     <option value="">Pilih kelurahan</option>
                                     <template x-for="v in villages" :key="v">
@@ -158,14 +170,16 @@
                                 <div class="flex gap-2">
                                     <input id="mi-weight" type="number" min="0.1" max="100" step="0.01" name="weight"
                                            x-model.number="weight" @input="onWeightInput(); city && fetchQuotes()"
+                                           title="Total berat paket; dasar perhitungan ongkir."
                                            class="nb-input flex-1 min-w-0 px-3 py-2 text-sm num">
                                     <button type="button" @click="weightManual = false; syncWeight(); fetchQuotes()"
                                             x-show="weightManual" x-cloak
                                             class="nb-btn px-3 py-2 text-sm bg-white text-[#141414] shrink-0"
-                                            title="Hitung otomatis dari item">
+                                            title="Kembalikan berat ke hitungan otomatis dari item">
                                         Auto
                                     </button>
                                     <button type="button" @click="fetchQuotes()" :disabled="quoting || !city"
+                                            title="Ambil daftar harga ongkir semua ekspedisi"
                                             class="nb-btn px-3 py-2 text-sm bg-[#FFC800] text-[#141414] shrink-0">
                                         <span x-text="quoting ? 'Mencari...' : 'Cek Ongkir'">Cek Ongkir</span>
                                     </button>
@@ -212,12 +226,14 @@
                             <div>
                                 <label class="block text-sm font-bold mb-1" for="mi-method">Ekspedisi</label>
                                 <input id="mi-method" type="text" name="shipping_method" x-model="shipMethod" value="{{ old('shipping_method') }}" placeholder="mis. JNE Reguler"
+                                       title="Nama kurir yang dicetak di invoice; terisi dari pilihan ongkir."
                                        class="nb-input w-full px-3 py-2 text-sm">
                                 <p class="text-[11px] font-medium text-[#475569] mt-1">Terisi otomatis, bisa diubah manual.</p>
                             </div>
                             <div>
                                 <label class="block text-sm font-bold mb-1" for="mi-cost">Ongkir</label>
                                 <input id="mi-cost" type="number" min="0" name="shipping_cost" x-model.number="shipping" value="{{ old('shipping_cost', 0) }}"
+                                       title="Biaya kirim yang dibayar pelanggan; terisi dari pilihan ongkir."
                                        class="nb-input w-full px-3 py-2 text-sm num">
                             </div>
                             <div x-show="mode === 'deposit'" x-cloak>
@@ -225,6 +241,7 @@
                                     Total DP
                                     <span class="text-[11px] font-medium text-[#475569]" x-text="itemDeposit() > 0 ? '(DP/unit × Qty)' : ''"></span>
                                 </label>
+                                <p class="text-[11px] font-medium text-[#475569] dark:text-[#D6D3D1] mb-1">DP = deposit uang muka. Sisanya tercatat sebagai Sisa Bayar.</p>
 
                                 {{-- Nilai yang dikirim ke server: total DP semua unit. --}}
                                 <input type="hidden" name="down_payment" :value="dpAmt">
@@ -257,20 +274,21 @@
                     <div class="flex items-center justify-between gap-3">
                         <h2 class="text-[11px] font-black text-[#475569] dark:text-[#D6D3D1] uppercase tracking-[0.12em]">Item</h2>
                         <button type="button" @click="addItem()"
+                                title="Tambah baris barang baru ke invoice"
                                 class="nb-btn px-3 py-2 text-sm bg-[#FFC800] text-[#141414]">
                             <x-icon name="plus" class="w-4 h-4" /> Tambah Item
                         </button>
                     </div>
 
                     <div class="hidden lg:grid grid-cols-12 gap-2 px-1 text-[11px] font-black text-[#475569] dark:text-[#D6D3D1] uppercase tracking-wider">
-                        <div class="col-span-2">Brand / Produk</div>
-                        <div class="col-span-1">Satuan</div>
-                        <div class="col-span-1">Status</div>
-                        <div class="col-span-1 text-center">Qty</div>
-                        <div class="col-span-2 text-right">Harga</div>
-                        <div class="col-span-2 text-right">DP/unit</div>
-                        <div class="col-span-1 text-right">Fee/unit</div>
-                        <div class="col-span-1 text-right">Subtotal</div>
+                        <div class="col-span-2" title="Brand dulu, lalu nama barang. Boleh dikosongkan.">Brand / Produk</div>
+                        <div class="col-span-1" title="Satuan barang, mis. pcs, pasang, box.">Satuan</div>
+                        <div class="col-span-1" title="Ready = stok ada. PO = pre-order, kirim menyusul.">Status</div>
+                        <div class="col-span-1 text-center" title="Jumlah unit yang dibeli.">Qty</div>
+                        <div class="col-span-2 text-right" title="Harga jual per unit.">Harga</div>
+                        <div class="col-span-2 text-right" title="Deposit per unit; dikalikan qty otomatis.">DP/unit</div>
+                        <div class="col-span-1 text-right" title="Fee jastip per unit; dikalikan qty otomatis.">Fee/unit</div>
+                        <div class="col-span-1 text-right" title="Harga × Qty untuk baris ini.">Subtotal</div>
                         <div class="col-span-1"></div>
                     </div>
 
@@ -279,17 +297,19 @@
                             <div class="grid grid-cols-12 gap-2 items-start border-2 border-[#141414]/15 dark:border-[#FAF6EF]/15 rounded-[10px] p-2.5">
                                 <div class="col-span-12 sm:col-span-6 lg:col-span-2 relative">
                                     <span class="lg:hidden text-[11px] font-black uppercase text-[#475569]">Brand / Produk *</span>
-                                    {{-- Brand disimpan terpisah dari nama produk, supaya
-                                         invoice bisa menampilkan brand lebih dulu tanpa
-                                         menebak dari teks nama. --}}
-                                    <input type="text" :name="`items[${idx}][product_brand]`" x-model="item.brand"
-                                           placeholder="Brand (opsional)" autocomplete="off"
-                                           class="nb-input w-full px-3 py-2 text-sm mb-1.5">
-                                    <input type="text" :name="`items[${idx}][product_name]`" x-model="item.name"
-                                           @input.debounce.400ms="searchProduct(idx)" @click.away="item.open = false"
-                                           @focus="item.suggestions.length && (item.open = true)"
-                                           placeholder="Nama barang *" autocomplete="off" required
-                                           class="nb-input w-full px-3 py-2 text-sm">
+                                {{-- Brand disimpan terpisah dari nama produk, supaya
+                                     invoice bisa menampilkan brand lebih dulu tanpa
+                                     menebak dari teks nama. --}}
+                                <input type="text" :name="`items[${idx}][product_brand]`" x-model="item.brand"
+                                       placeholder="Brand (opsional)" autocomplete="off"
+                                       title="Merek barang, dicetak sebelum nama produk di invoice."
+                                       class="nb-input w-full px-3 py-2 text-sm mb-1.5">
+                                <input type="text" :name="`items[${idx}][product_name]`" x-model="item.name"
+                                       @input.debounce.400ms="searchProduct(idx)" @click.away="item.open = false"
+                                       @focus="item.suggestions.length && (item.open = true)"
+                                       placeholder="Nama barang *" autocomplete="off" required
+                                       title="Nama barang; mulai mengetik untuk mencari produk yang sudah tersimpan."
+                                       class="nb-input w-full px-3 py-2 text-sm">
                                     <div x-show="item.open && (item.loading || item.suggestions.length)" x-cloak
                                          class="absolute z-20 mt-1 w-full bg-white dark:bg-[#1E1E1E] border-2 border-[#141414] dark:border-[#FAF6EF] rounded-[8px] overflow-hidden max-h-48 overflow-y-auto" style="box-shadow: 3px 3px 0 #141414">
                                         <div x-show="item.loading" class="flex items-center gap-2 px-3 py-2 text-sm font-bold text-[#475569]">
@@ -307,24 +327,34 @@
                                 <div class="col-span-4 sm:col-span-2 lg:col-span-1">
                                     <span class="lg:hidden text-[11px] font-black uppercase text-[#475569]">Satuan</span>
                                     <input type="text" :name="`items[${idx}][unit]`" x-model="item.unit" placeholder="pcs"
+                                           title="Satuan barang, mis. pcs, pasang, box."
                                            class="nb-input w-full px-3 py-2 text-sm">
                                 </div>
                                 <div class="col-span-8 sm:col-span-4 lg:col-span-1">
                                     <span class="lg:hidden text-[11px] font-black uppercase text-[#475569]">Status</span>
                                     <select :name="`items[${idx}][status]`" x-model="item.status"
+                                            title="Ready = barang sudah ada di tangan. PO = pre-order, barang masih dipesan dan dikirim menyusul."
+                                            aria-label="Status barang: Ready = sudah tangan, PO = pre-order (dikirim menyusul)"
                                             class="nb-input w-full px-2 py-2 text-sm font-bold">
                                         <option value="ready">Ready</option>
                                         <option value="po">PO</option>
                                     </select>
+                                    <p class="mt-0.5 text-[10px] font-medium text-[#475569] dark:text-[#D6D3D1] leading-snug"
+                                       title="Ready = barang sudah ada di tangan. PO = pre-order, barang masih dipesan dan dikirim menyusul.">
+                                        <span class="hidden lg:block">Ready = stok ada · PO = pre-order (kirim menyusul)</span>
+                                        <span class="lg:hidden">Ready = stok ada. PO = pre-order, kirim menyusul.</span>
+                                    </p>
                                 </div>
                                 <div class="col-span-4 sm:col-span-2 lg:col-span-1">
                                     <span class="lg:hidden text-[11px] font-black uppercase text-[#475569]">Qty *</span>
                                     <input type="number" min="1" :name="`items[${idx}][quantity]`" x-model.number="item.qty" @input="recalcShipping()" required
+                                           title="Jumlah unit yang dibeli; dikalikan harga untuk subtotal."
                                            class="nb-input w-full px-2 py-2 text-sm text-center num">
                                 </div>
                                 <div class="col-span-8 sm:col-span-4 lg:col-span-2">
                                     <span class="lg:hidden text-[11px] font-black uppercase text-[#475569]">Harga *</span>
                                     <input type="number" min="0" :name="`items[${idx}][product_price]`" x-model.number="item.price" required
+                                           title="Harga jual per unit yang dilihat pelanggan."
                                            class="nb-input w-full px-3 py-2 text-sm text-right num">
                                 </div>
                                 {{-- Deposit per unit — dikalikan qty otomatis. Label mobile menjelaskan ini. --}}
@@ -332,7 +362,7 @@
                                     <span class="lg:hidden text-[11px] font-black uppercase text-[#475569]">DP/unit</span>
                                     <input type="number" min="0" :name="`items[${idx}][deposit]`" x-model.number="item.deposit"
                                            placeholder="0"
-                                           title="Deposit per unit — dikalikan qty otomatis"
+                                           title="Deposit per unit — dikalikan qty otomatis. Uang muka yang dibayar pelanggan."
                                            class="nb-input w-full px-3 py-2 text-sm text-right num">
                                     {{-- Tampilkan perhitungan DP/unit × qty supaya total per item jelas. --}}
                                     <div x-show="item.deposit > 0"
@@ -345,7 +375,7 @@
                                 <div class="col-span-6 sm:col-span-2 lg:col-span-1">
                                     <span class="lg:hidden text-[11px] font-black uppercase text-[#475569]">Fee/unit</span>
                                     <input type="number" min="0" :name="`items[${idx}][fee]`" x-model.number="item.fee"
-                                           placeholder="0" title="Fee per unit — dikalikan qty otomatis"
+                                           placeholder="0" title="Fee jastip per unit — dikalikan qty otomatis; keuntungan admin"
                                            class="nb-input w-full px-2 py-2 text-sm text-right num">
                                     <div x-show="item.fee > 0"
                                          class="mt-0.5 text-[10px] font-bold text-[#92400E] text-right num"
@@ -371,7 +401,8 @@
                             <input type="hidden" name="legacy_fee" :value="legacyFee">
                             <div class="mt-3 border-t border-[#E2E8F0] pt-3">
                                 <input type="hidden" name="show_fee" value="0">
-                                <label class="flex items-start gap-2 cursor-pointer min-h-[44px]" for="mi-show-fee">
+                                <label class="flex items-start gap-2 cursor-pointer min-h-[44px]" for="mi-show-fee"
+                                       title="Kalau dicentang, fee jastip tampil sebagai kolom tersendiri di invoice pelanggan. Kalau tidak, fee sudah menyatu dengan harga.">
                                     <input id="mi-show-fee" type="checkbox" name="show_fee" value="1"
                                            x-model="showFeeToCustomer" class="mt-1 w-4 h-4 accent-[#FFC800]">
                                     <span class="text-xs font-bold text-[#475569] dark:text-[#D6D3D1]">Tampilkan fee di invoice pelanggan</span>
